@@ -2,10 +2,20 @@ import typescript from '@rollup/plugin-typescript';
 import replace from '@rollup/plugin-replace';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
-import gitCommitId from "git-commit-id";
+import { execSync } from "node:child_process";
 
 export const production = !process.env.ROLLUP_WATCH;
-export const COMMIT_HASH_SHORT = gitCommitId().substring(0, 8);
+// git-commit-id package fails when .git is a file (git submodule/worktree)
+const COMMIT_HASH = (() => {
+  try {
+    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "dev";
+  }
+})();
+export const COMMIT_HASH_SHORT = COMMIT_HASH.substring(0, 8);
 export const replaceConfig =
 {
   preventAssignment: true,
