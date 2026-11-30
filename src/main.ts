@@ -83,4 +83,8 @@ if ("storage" in navigator) {
   navigator.storage
     .estimate()
     .then((estimate) => console.debug("Available storage:", estimate));
+  navigator.storage
+    .persist?.()
+    .then((granted) => console.debug("Persistent storage:", granted))
+    .catch((error) => console.debug("Persistent storage request failed:", error));
 }

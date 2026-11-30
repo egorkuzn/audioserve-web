@@ -76,6 +76,11 @@
         <nav>
           <!-- svelte-ignore a11y-invalid-attribute -->
           <ul>
+            <li>
+              <a href="#" data-menu="import" on:click|preventDefault={menuClick}
+                >Импорт из VK</a
+              >
+            </li>
             {#if $group}
               <li>
                 <a

@@ -46,6 +46,7 @@
   import { HistoryWrapper, parseHistoryFragment } from "./util/history";
   import { API_CACHE_NAME, SMALL_SCREEN_WIDTH_LIMIT } from "./types/constants";
   import Recent from "./components/Recent.svelte";
+  import VkImport from "./components/VkImport.svelte";
   import { PlayItem } from "./types/play-item";
 
   export let cache: Cache;
@@ -163,6 +164,9 @@
         break;
       case "recent":
         showComponent = "recent";
+        break;
+      case "import":
+        showComponent = "import";
         break;
       case "download":
         showComponent = "browser";
@@ -386,7 +390,7 @@
     sleepTimer = null;
   }
 
-  let showComponent: "browser" | "config" | "recent" = "browser";
+  let showComponent: "browser" | "config" | "recent" | "import" = "browser";
 
   selectedCollection.subscribe((_col) => {
     showComponent = "browser";
@@ -412,9 +416,9 @@
               <h4 class="logo">
                 <a href=".">
                   {#if smallScreen}
-                    as
+                    V
                   {:else}
-                    audioserve
+                    Volna
                   {/if}
                 </a>
               </h4>
@@ -543,6 +547,10 @@
     {:else if showComponent == "recent"}
       <div class="browser">
         <Recent on:close={() => (showComponent = "browser")} />
+      </div>
+    {:else if showComponent == "import"}
+      <div class="browser">
+        <VkImport on:close={() => (showComponent = "browser")} />
       </div>
     {:else}
       <Breadcrumb />
