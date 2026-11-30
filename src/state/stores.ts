@@ -31,8 +31,9 @@ export const collections: Writable<CollectionsInfo | undefined> = writable();
 export const selectedCollection: Writable<number | undefined> = writable();
 
 export const transcodings: Writable<TranscodingsInfo> = writable();
+// volna: по умолчанию без транскодинга (слабый CPU сервера, mp3 играется нативно)
 const initialTranscoding =
-  localStorage.getItem(StorageKeys.TRANSCODING) || TranscodingCode.Medium;
+  localStorage.getItem(StorageKeys.TRANSCODING) || TranscodingCode.None;
 export const selectedTranscoding: Writable<TranscodingCode> = writable(
   initialTranscoding as TranscodingCode
 );
