@@ -62,7 +62,7 @@
       name="totp-code"
       id="totp-code"
       inputmode="numeric"
-      pattern="[0-9]{6}"
+      pattern={"[0-9]{6}"}
       maxlength="6"
       autocomplete="one-time-code"
       placeholder="000000"
