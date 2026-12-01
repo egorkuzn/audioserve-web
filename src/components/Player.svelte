@@ -169,7 +169,7 @@
       const source = analyserCtx.createMediaElementSource(player);
       analyser = analyserCtx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.6;
+      analyser.smoothingTimeConstant = 0.45;
       source.connect(analyser);
       analyser.connect(analyserCtx.destination);
       freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -206,17 +206,20 @@
         for (let i = from; i < to; i++) sum += freqData[i];
         return sum / ((to - from) * 255);
       };
-      // Усиление с мягкой компрессией: тихая музыка тоже заметно «дышит»
-      const boost = (v: number) => Math.min(1, Math.pow(v * 2.6, 0.7));
+      // Усиление с компрессией и контрастом: пики бьют в потолок,
+      // тишина быстро проваливается — отрывистая пульсация
+      const boost = (v: number) => Math.min(1, Math.pow(v * 2.8, 0.9));
       targetBass = boost(avg(1, Math.floor(n * 0.12)));
       targetMid = boost(avg(Math.floor(n * 0.12), Math.floor(n * 0.5)));
       targetTreble = boost(avg(Math.floor(n * 0.5), n));
     }
 
-    const k = paused ? 0.1 : 0.45; // на паузе фон плавно затухает
-    bgLevels.bass += (targetBass - bgLevels.bass) * k;
-    bgLevels.mid += (targetMid - bgLevels.mid) * k;
-    bgLevels.treble += (targetTreble - bgLevels.treble) * k;
+    // Асимметричное сглаживание: резкая атака, быстрое спадание
+    const follow = (cur: number, target: number) =>
+      cur + (target - cur) * (paused ? 0.1 : target > cur ? 0.7 : 0.22);
+    bgLevels.bass = follow(bgLevels.bass, targetBass);
+    bgLevels.mid = follow(bgLevels.mid, targetMid);
+    bgLevels.treble = follow(bgLevels.treble, targetTreble);
 
     const level = Math.min(
       1,

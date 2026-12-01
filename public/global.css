@@ -1,106 +1,343 @@
+/* ============================================================
+   Volna — Liquid Glass UI (по UI-киту Apple «iOS and iPadOS 27»)
+   Токены извлечены из официального кита через Pixso MCP.
+   Слои: 1) токены 2) маппинг Pico 3) контролы 4) поверхности
+   ============================================================ */
+
+/* ---------- 1. Токены (светлая тема) ---------- */
+
+:root {
+  --lg-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Системные цвета — light */
+  --lg-blue: #0088ff;
+  --lg-red: #ff383c;
+  --lg-green: #34c759;
+  --lg-orange: #ff8d28;
+  --lg-yellow: #ffcc00;
+  --lg-gray: #8e8e93;
+  --lg-gray-2: #aeaeb2;
+  --lg-gray-3: #c7c7cc;
+  --lg-gray-4: #d1d1d6;
+  --lg-gray-5: #e5e5ea;
+  --lg-gray-6: #f2f2f7;
+
+  /* Фоны */
+  --lg-bg: #ffffff;
+  --lg-bg-grouped: #f2f2f7;
+  --lg-bg-secondary: #f2f2f7;
+  --lg-bg-tertiary: #ffffff;
+
+  /* Метки (вторичные — с альфой по HIG) */
+  --lg-label: #000000;
+  --lg-label-2: rgba(60, 60, 67, 0.6);
+  --lg-label-3: rgba(60, 60, 67, 0.3);
+  --lg-label-4: rgba(60, 60, 67, 0.18);
+
+  /* Заполнители и сепараторы */
+  --lg-fill: rgba(120, 120, 128, 0.2);
+  --lg-fill-2: rgba(120, 120, 128, 0.16);
+  --lg-fill-3: rgba(118, 118, 128, 0.12);
+  --lg-fill-4: rgba(116, 116, 128, 0.08);
+  --lg-separator: rgba(60, 60, 67, 0.12);
+  --lg-separator-opaque: #c6c6c8;
+
+  /* Стекло */
+  --lg-glass-bg: rgba(249, 249, 249, 0.78);
+  --lg-glass-bg-solid: #f9f9f9;
+  --lg-glass-hairline: rgba(255, 255, 255, 0.55);
+  --lg-glass-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.1);
+  --lg-blur: blur(50px) saturate(180%);
+
+  /* Радиусы */
+  --lg-radius-control: 10px;
+  --lg-radius-card: 16px;
+  --lg-radius-menu: 12px;
+  --lg-radius-sheet: 14px;
+  --lg-radius-player: 24px;
+  --lg-radius-capsule: 999px;
+
+  /* Типографика (SF Pro scale) */
+  --lg-fs-large-title: 34px;
+  --lg-fs-title1: 28px;
+  --lg-fs-title2: 22px;
+  --lg-fs-title3: 20px;
+  --lg-fs-body: 17px;
+  --lg-fs-callout: 16px;
+  --lg-fs-subhead: 15px;
+  --lg-fs-footnote: 13px;
+  --lg-fs-caption1: 12px;
+  --lg-fs-caption2: 11px;
+
+  --lg-accent: var(--lg-blue);
+  --lg-accent-pressed: #0070d6;
+  --lg-accent-ring: rgba(0, 136, 255, 0.25);
+  --lg-destructive: var(--lg-red);
+
+  --menu-shadow: rgba(0, 0, 0, 0.12);
+  --icon-background: var(--lg-fill-3);
+  --background-rgb: 255, 255, 255;
+}
+
+/* ---------- Тёмная тема ---------- */
+
+:root[data-theme="dark"] {
+  --lg-blue: #0a84ff;
+  --lg-red: #ff453a;
+  --lg-green: #30d158;
+  --lg-orange: #ff9f0a;
+  --lg-yellow: #ffd60a;
+  --lg-gray-2: #636366;
+  --lg-gray-3: #48484a;
+  --lg-gray-4: #3a3a3c;
+  --lg-gray-5: #2c2c2e;
+  --lg-gray-6: #1c1c1e;
+
+  --lg-bg: #000000;
+  --lg-bg-grouped: #000000;
+  --lg-bg-secondary: #1c1c1e;
+  --lg-bg-tertiary: #2c2c2e;
+
+  --lg-label: #ffffff;
+  --lg-label-2: rgba(235, 235, 245, 0.6);
+  --lg-label-3: rgba(235, 235, 245, 0.3);
+  --lg-label-4: rgba(235, 235, 245, 0.18);
+
+  --lg-fill: rgba(120, 120, 128, 0.24);
+  --lg-fill-2: rgba(120, 120, 128, 0.2);
+  --lg-fill-3: rgba(118, 118, 128, 0.16);
+  --lg-fill-4: rgba(118, 118, 128, 0.12);
+  --lg-separator: rgba(84, 84, 88, 0.6);
+  --lg-separator-opaque: #38383a;
+
+  --lg-glass-bg: rgba(28, 28, 30, 0.72);
+  --lg-glass-bg-solid: #1c1c1e;
+  --lg-glass-hairline: rgba(255, 255, 255, 0.16);
+  --lg-glass-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.4),
+    0 12px 32px rgba(0, 0, 0, 0.5);
+
+  --lg-accent: var(--lg-blue);
+  --lg-accent-pressed: #409cff;
+  --lg-accent-ring: rgba(10, 132, 255, 0.35);
+  --lg-destructive: var(--lg-red);
+
+  --menu-shadow: rgba(0, 0, 0, 0.5);
+  --background-rgb: 0, 0, 0;
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lg-blue: #0a84ff;
+    --lg-red: #ff453a;
+    --lg-green: #30d158;
+    --lg-orange: #ff9f0a;
+    --lg-yellow: #ffd60a;
+    --lg-gray-2: #636366;
+    --lg-gray-3: #48484a;
+    --lg-gray-4: #3a3a3c;
+    --lg-gray-5: #2c2c2e;
+    --lg-gray-6: #1c1c1e;
+
+    --lg-bg: #000000;
+    --lg-bg-grouped: #000000;
+    --lg-bg-secondary: #1c1c1e;
+    --lg-bg-tertiary: #2c2c2e;
+
+    --lg-label: #ffffff;
+    --lg-label-2: rgba(235, 235, 245, 0.6);
+    --lg-label-3: rgba(235, 235, 245, 0.3);
+    --lg-label-4: rgba(235, 235, 245, 0.18);
+
+    --lg-fill: rgba(120, 120, 128, 0.24);
+    --lg-fill-2: rgba(120, 120, 128, 0.2);
+    --lg-fill-3: rgba(118, 118, 128, 0.16);
+    --lg-fill-4: rgba(118, 118, 128, 0.12);
+    --lg-separator: rgba(84, 84, 88, 0.6);
+    --lg-separator-opaque: #38383a;
+
+    --lg-glass-bg: rgba(28, 28, 30, 0.72);
+    --lg-glass-bg-solid: #1c1c1e;
+    --lg-glass-hairline: rgba(255, 255, 255, 0.16);
+    --lg-glass-shadow:
+      0 4px 16px rgba(0, 0, 0, 0.4),
+      0 12px 32px rgba(0, 0, 0, 0.5);
+
+    --lg-accent: var(--lg-blue);
+    --lg-accent-pressed: #409cff;
+    --lg-accent-ring: rgba(10, 132, 255, 0.35);
+    --lg-destructive: var(--lg-red);
+
+    --menu-shadow: rgba(0, 0, 0, 0.5);
+    --background-rgb: 0, 0, 0;
+  }
+}
+
+/* ---------- 2. Маппинг Pico-переменных на Apple-токены ---------- */
+/* Pico инжектится Vite после global.css — переменные бьём через !important */
+
+:root {
+  --font-family: var(--lg-font) !important;
+  --line-height: 1.37 !important;
+  --font-weight: 400 !important;
+  --font-size: var(--lg-fs-body) !important;
+
+  --primary: var(--lg-accent) !important;
+  --primary-hover: var(--lg-accent-pressed) !important;
+  --primary-focus: var(--lg-accent-ring) !important;
+  --primary-inverse: #ffffff !important;
+
+  --background-color: var(--lg-bg) !important;
+  --color: var(--lg-label) !important;
+  --h1-color: var(--lg-label) !important;
+  --h2-color: var(--lg-label) !important;
+  --h3-color: var(--lg-label) !important;
+  --h4-color: var(--lg-label) !important;
+  --h5-color: var(--lg-label) !important;
+  --h6-color: var(--lg-label) !important;
+  --muted-color: var(--lg-label-2) !important;
+  --muted-border-color: var(--lg-separator) !important;
+
+  --border-radius: var(--lg-radius-control) !important;
+  --border-width: 1px !important;
+
+  --form-element-background-color: var(--lg-fill-3) !important;
+  --form-element-border-color: transparent !important;
+  --form-element-color: var(--lg-label) !important;
+  --form-element-placeholder-color: var(--lg-label-3) !important;
+  --form-element-active-border-color: transparent !important;
+  --form-element-focus-color: var(--lg-accent-ring) !important;
+
+  --switch-background-color: var(--lg-fill) !important;
+  --switch-checked-background-color: var(--lg-green) !important;
+  --switch-color: #ffffff !important;
+
+  --range-border-color: var(--lg-fill) !important;
+  --range-active-border-color: var(--lg-fill) !important;
+  --range-thumb-border-color: transparent !important;
+  --range-thumb-color: #ffffff !important;
+  --range-thumb-hover-color: #ffffff !important;
+  --range-thumb-active-color: #ffffff !important;
+
+  --accordion-border-color: var(--lg-separator) !important;
+  --accordion-close-summary-color: var(--lg-accent) !important;
+  --accordion-open-summary-color: var(--lg-label) !important;
+
+  --card-background-color: var(--lg-bg-secondary) !important;
+  --card-border-color: var(--lg-separator) !important;
+  --card-box-shadow: var(--lg-glass-shadow) !important;
+
+  --dropdown-background-color: var(--lg-glass-bg-solid) !important;
+  --dropdown-border-color: var(--lg-separator) !important;
+  --dropdown-hover-background-color: var(--lg-fill-3) !important;
+
+  --modal-overlay-background-color: rgba(0, 0, 0, 0.36) !important;
+
+  --progress-background-color: var(--lg-fill-3) !important;
+  --progress-color: var(--lg-accent) !important;
+
+  --icon-checkbox: none;
+}
+
+/* ---------- База ---------- */
+
 html,
 body {
   padding: 0;
   margin: 0;
   height: 100%;
+  font-family: var(--lg-font);
+  background-color: var(--lg-bg);
+  -webkit-font-smoothing: antialiased;
 }
-/* TODO use variables to match themes */
+
 .warning {
-  color: red;
+  color: var(--lg-red);
   font-weight: bold;
-  background-color: #ff000030;
+  background-color: rgba(255, 56, 60, 0.12);
   padding: 0.3em;
+  border-radius: var(--lg-radius-control);
 }
 
-/* Bit of tweaking sizes for header and menu*/
+/* ---------- 3. Контролы ---------- */
 
-.search-bar input,
-.search-bar select {
-  height: 1.7rem !important;
-  padding-top: 0.2rem;
-  padding-bottom: 0;
-  margin-bottom: 0.2rem !important;
-  line-height: 0.7rem;
-  width: auto;
+/* Кнопки-капсулы */
+button,
+[type="button"],
+[type="submit"],
+[type="reset"],
+[role="button"].pico-button {
+  border-radius: var(--lg-radius-capsule) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.1s ease;
 }
 
-.nav-bar {
-  height: 2.3rem;
+button:active,
+[type="button"]:active,
+[type="submit"]:active {
+  opacity: 0.6;
 }
 
-.nav-bar svg {
-  color: var(--primary);
-  cursor: pointer;
-  margin-left: 0.75rem;
+/* Поля ввода — iOS search-field стиль: заливка Fill, без рамки */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
+  border-radius: var(--lg-radius-control) !important;
+  font-size: var(--lg-fs-body);
 }
 
-.nav-bar .icons svg:hover {
-  color: var(--primary-hover);
+input:focus:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px var(--lg-accent-ring) !important;
 }
 
-a#main-menu-button {
-  padding-left: 0;
+/* Toggle — iOS switch */
+[type="checkbox"][role="switch"] {
+  --border-radius: var(--lg-radius-capsule) !important;
 }
 
-a#main-menu-button svg {
-  margin-left: 0;
+/* Слайдер — тонкий трек, белый круглый бегунок с тенью */
+input[type="range"] {
+  height: 4px;
 }
-
-nav .icons .dropdown {
-  margin-left: 1rem;
-}
-
-/* Fix range thumb color */
 
 input[type="range"]::-webkit-slider-thumb {
-  background: var(--primary);
-}
-
-input[type="range"]::-webkit-slider-thumb:hover {
-  background: var(--primary-hover);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.25),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
 }
 
 input[type="range"]::-moz-range-thumb {
-  background: var(--primary);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: none;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.25),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
 }
 
-input[type="range"]::-moz-range-thumb:hover {
-  background: var(--primary-hover);
+/* Прогресс — тонкая полоска */
+progress {
+  border-radius: var(--lg-radius-capsule);
 }
 
-/* and additional colors for menu */
-
-:root[data-theme="light"],
-:root:not([data-theme="dark"]) {
-  --menu-background: #f9f9f9;
-  --menu-shadow: rgba(0, 0, 0, 0.2);
-  --icon-background: lightGrey;
-
-  --background-rgb: 255, 255, 255;
-}
-
-@media only screen and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --menu-background: #11191f;
-    --menu-shadow: rgba(255, 255, 255, 0.2);
-    --icon-background: #222222;
-
-    /* Override some colors for dark theme */
-    --background-color: #000 !important;
-    --background-rgb: 0, 0, 0;
-  }
-}
-
-:root[data-theme="dark"] {
-  --menu-background: #11191f;
-  --menu-shadow: rgba(255, 255, 255, 0.2);
-  --icon-background: #222222;
-
-  /* Override some colors for dark theme */
-  --background-color: #000 !important;
-  --background-rgb: 0, 0, 0;
-}
-
+/* Списки — строки с hairline-сепараторами */
 ul.items-list {
   overflow-x: hidden;
 }
@@ -108,23 +345,30 @@ ul.items-list {
 ul.items-list li {
   padding-left: 0;
   position: relative;
-}
-
-ul.items-list li {
   list-style-type: none;
   cursor: pointer;
-  border-bottom: 1px solid var(--accordion-border-color);
+  border-bottom: 0.5px solid var(--lg-separator);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  transition: background-color 0.12s ease;
 }
 
 ul.items-list li:hover {
-  border-color: var(--primary-hover);
+  border-color: var(--lg-separator);
+  background-color: var(--lg-fill-4);
+}
+
+ul.items-list li:active {
+  background-color: var(--lg-fill-3);
 }
 
 .item-header[role="link"] {
   all: inherit;
-  font-size: 1.25rem;
-  font-weight: bold;
-  color: var(--h4-color);
+  font-size: var(--lg-fs-title3);
+  font-weight: 600;
+  letter-spacing: -0.45px;
+  color: var(--lg-label);
 }
 
 .link-like[role="link"] {
@@ -139,7 +383,7 @@ ul.items-list li:hover {
   all: unset;
   background: none !important;
   border: none !important;
-  color: var(--primary) !important;
+  color: var(--lg-accent) !important;
   cursor: pointer;
 }
 
@@ -147,41 +391,141 @@ ul.items-list li:hover {
   list-style: none;
 }
 
-/* Audio-reactive background: три крупных «авроральных» пятна
-   (фиолетовый бас / циановая середина / розовые верха) пульсируют
-   по спектру и слегка смещаются; общий linear-подтон дышит громкостью.
-   Переменные --bg-bass/mid/treble/level/hue выставляет Player.svelte. */
+/* ---------- 4. Стеклянные поверхности ---------- */
+
+/* Шапка-навбар: стеклянная панель */
+.nav-bar {
+  height: auto;
+  min-height: 2.3rem;
+  border-radius: var(--lg-radius-card);
+  background-color: var(--lg-glass-bg-solid);
+  box-shadow:
+    var(--lg-glass-shadow),
+    inset 0 0 0 0.5px var(--lg-separator);
+  padding: 0.4rem 0.75rem;
+}
+
+.nav-bar svg {
+  color: var(--lg-accent);
+  cursor: pointer;
+  margin-left: 0.75rem;
+}
+
+.nav-bar .icons svg:hover {
+  color: var(--lg-accent-pressed);
+}
+
+a#main-menu-button {
+  padding-left: 0;
+}
+
+a#main-menu-button svg {
+  margin-left: 0;
+}
+
+nav .icons .dropdown {
+  margin-left: 1rem;
+}
+
+.search-bar input,
+.search-bar select {
+  height: 2rem !important;
+  padding-top: 0.2rem;
+  padding-bottom: 0;
+  margin-bottom: 0.2rem !important;
+  line-height: 1rem;
+  width: auto;
+  border-radius: var(--lg-radius-capsule) !important;
+}
+
+/* Выпадающие меню — стеклянные карты */
+.dropdown-content {
+  border-radius: var(--lg-radius-menu) !important;
+  background-color: var(--lg-glass-bg-solid) !important;
+  box-shadow:
+    var(--lg-glass-shadow),
+    inset 0 0 0 0.5px var(--lg-separator) !important;
+  padding: 0.35rem 0 !important;
+  overflow: hidden;
+}
+
+/* Диалоги — стеклянные листы */
+dialog article {
+  border-radius: var(--lg-radius-sheet) !important;
+  background-color: var(--lg-glass-bg-solid) !important;
+  box-shadow:
+    var(--lg-glass-shadow),
+    inset 0 0 0 0.5px var(--lg-separator) !important;
+}
+
+/* Плеер — плавающая стеклянная панель (обёртка в App.svelte) */
+[role="region"][aria-label="Player"] {
+  border-radius: var(--lg-radius-player);
+  background-color: var(--lg-glass-bg-solid);
+  box-shadow:
+    var(--lg-glass-shadow),
+    inset 0 0 0 0.5px var(--lg-separator);
+  padding: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+}
+
+/* Градиентный сепаратор плеера не нужен поверх стекла */
+.player-separator {
+  display: none !important;
+}
+
+/* backdrop-filter — только там, где поддерживается */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-bar,
+  [role="region"][aria-label="Player"],
+  .dropdown-content,
+  dialog article {
+    background-color: var(--lg-glass-bg);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+  }
+}
+
+/* ---------- Аудио-реактивный фон ---------- */
+/* Три радиальных «пятна» пульсируют по уровню баса / середины / верхов,
+   оттенок дрейфует со средними частотами. Переменные --bg-bass/mid/treble/hue
+   выставляет Player.svelte через AnalyserNode. */
 body::before {
   content: "";
   position: fixed;
-  inset: -15%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
     radial-gradient(
-      ellipse 90% 80% at calc(12% + var(--bg-bass, 0) * 12%) 92%,
-      hsla(var(--bg-hue, 262), 92%, 58%, calc(var(--bg-bass, 0) * 0.50)),
-      transparent 62%
+      ellipse 60% 50% at 18% 88%,
+      hsla(var(--bg-hue, 260), 85%, 60%, calc(var(--bg-bass, 0) * 0.35)),
+      transparent 70%
     ),
     radial-gradient(
-      ellipse 85% 75% at calc(90% - var(--bg-mid, 0) * 10%) 8%,
-      hsla(calc(var(--bg-hue, 262) - 72), 88%, 52%, calc(var(--bg-mid, 0) * 0.42)),
-      transparent 62%
+      ellipse 55% 45% at 85% 15%,
+      hsla(calc(var(--bg-hue, 260) + 60), 80%, 62%, calc(var(--bg-mid, 0) * 0.3)),
+      transparent 70%
     ),
     radial-gradient(
-      ellipse 80% 75% at 50% calc(48% + var(--bg-treble, 0) * 14%),
-      hsla(calc(var(--bg-hue, 262) + 92), 92%, 64%, calc(var(--bg-treble, 0) * 0.34)),
-      transparent 62%
-    ),
-    linear-gradient(
-      135deg,
-      hsla(var(--bg-hue, 262), 85%, 60%, calc(var(--bg-level, 0) * 0.14)),
-      hsla(calc(var(--bg-hue, 262) + 100), 85%, 62%, calc(var(--bg-level, 0) * 0.14))
+      ellipse 50% 45% at 55% 50%,
+      hsla(calc(var(--bg-hue, 260) + 170), 85%, 68%, calc(var(--bg-treble, 0) * 0.22)),
+      transparent 70%
     );
 }
 
 @media (prefers-reduced-motion: reduce) {
   body::before {
     display: none;
+  }
+
+  .nav-bar,
+  [role="region"][aria-label="Player"],
+  .dropdown-content,
+  dialog article {
+    background-color: var(--lg-glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
