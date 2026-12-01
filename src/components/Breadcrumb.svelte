@@ -3,19 +3,9 @@
   import { FolderType } from "../types/enums";
   import { constructHistoryFragment } from "../util/history";
 
-  const searchPrefix = "Search: ";
   let pathSegments: string[] = [];
-  let folderType: FolderType = FolderType.REGULAR;
 
-  $: {
-    if ($currentFolder?.type === FolderType.REGULAR) {
-      pathSegments = $currentFolder.value?.split("/") || [];
-      folderType = FolderType.REGULAR;
-    } else if ($currentFolder?.type === FolderType.SEARCH) {
-      pathSegments = [searchPrefix + $currentFolder.value];
-      folderType = FolderType.SEARCH;
-    }
-  }
+  $: pathSegments = $currentFolder?.value?.split("/").filter(Boolean) || [];
 
   function goHome() {
     $currentFolder = { value: "", type: FolderType.REGULAR };
@@ -23,13 +13,8 @@
 
   function changeFolder(idx: number) {
     return () => {
-      if (folderType === FolderType.REGULAR) {
-        const path = pathSegments.slice(0, idx + 1).join("/");
-        $currentFolder = { value: path, type: FolderType.REGULAR };
-      } else {
-        let value = pathSegments[0].substring(searchPrefix.length);
-        $currentFolder = { value, type: FolderType.SEARCH };
-      }
+      const path = pathSegments.slice(0, idx + 1).join("/");
+      $currentFolder = { value: path, type: FolderType.REGULAR };
     };
   }
 </script>
@@ -49,17 +34,11 @@
       <!-- svelte-ignore a11y-invalid-attribute -->
       /
       <a
-        href={folderType === FolderType.SEARCH
-          ? constructHistoryFragment({
-              folderType,
-              collection: $selectedCollection,
-              value: $currentFolder.value,
-            })
-          : constructHistoryFragment({
-              folderType: FolderType.REGULAR,
-              collection: $selectedCollection,
-              value: pathSegments.slice(0, idx + 1).join("/"),
-            })}
+        href={constructHistoryFragment({
+          folderType: FolderType.REGULAR,
+          collection: $selectedCollection,
+          value: pathSegments.slice(0, idx + 1).join("/"),
+        })}
         on:click|preventDefault={changeFolder(idx)}
         aria-current={idx === pathSegments.length - 1 ? "page" : null}
       >
@@ -72,10 +51,15 @@
 <style>
   nav {
     display: block;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .breadcrumb {
-    padding: 0.5rem;
-    margin-bottom: 1.5rem;
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .breadcrumb a {
     padding-top: 0;

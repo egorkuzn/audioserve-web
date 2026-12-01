@@ -2,9 +2,6 @@
   import "@picocss/pico";
   import Login from "./components/Login.svelte";
   import Menu from "./components/Menu.svelte";
-  import SearchIcon from "svelte-material-icons/Magnify.svelte";
-  import CollectionsIcon from "svelte-material-icons/LibraryShelves.svelte";
-  import CloseIcon from "svelte-material-icons/Close.svelte";
   import { SvelteToast, toast } from "@zerodevx/svelte-toast";
 
   import {
@@ -25,12 +22,10 @@
   import { onMount, setContext } from "svelte";
   import { Configuration, ResponseError } from "./client";
   import { deleteCookie } from "./util/auth";
-  import CollectionSelector from "./components/CollectionSelector.svelte";
   import Browser from "./components/Browser.svelte";
   import { FolderType, StorageKeys } from "./types/enums";
   import Breadcrumb from "./components/Breadcrumb.svelte";
   import { baseUrl, otherTheme } from "./util/browser";
-  import { gainFocus } from "./util/dom";
   import Player from "./components/Player.svelte";
   import type { Cache, PrefetchRequest } from "./cache";
   import { APP_COMMIT, APP_VERSION, isDevelopment } from "./util/version";
@@ -217,14 +212,6 @@
     }
   }
 
-  let searchValue: string;
-
-  function checkSearch(evt: KeyboardEvent) {
-    if (evt.key === "Enter" && searchValue.length > 0) {
-      $currentFolder = { value: searchValue, type: FolderType.SEARCH };
-    }
-  }
-
   let error: string = null;
 
   onMount(async () => {
@@ -259,56 +246,11 @@
 
   $: console.debug("Selected collection is " + $selectedCollection);
 
-  let showSearch = true;
-  let showCollectionSelect = true;
-  let showLogo = true;
   let smallScreen = false;
 
   windowSize.subscribe((sz) => {
-    if (sz.width <= SMALL_SCREEN_WIDTH_LIMIT) {
-      if (!smallScreen) {
-        showSearch = false;
-        showCollectionSelect = false;
-        showLogo = true;
-      }
-      smallScreen = true;
-    } else {
-      showSearch = true;
-      showCollectionSelect = true;
-      smallScreen = false;
-      showLogo = true;
-    }
+    smallScreen = sz.width <= SMALL_SCREEN_WIDTH_LIMIT;
   });
-
-  function toggleCollectionsSelect() {
-    if (showCollectionSelect) {
-      showCollectionSelect = false;
-      showSearch = false;
-      showLogo = true;
-    } else {
-      showCollectionSelect = true;
-      showSearch = false;
-      showLogo = false;
-    }
-  }
-
-  function toggleSearch() {
-    if (showSearch) {
-      showSearch = false;
-      showCollectionSelect = false;
-      showLogo = true;
-    } else {
-      showSearch = true;
-      showCollectionSelect = false;
-      showLogo = false;
-    }
-  }
-
-  function closeNavInput() {
-    showSearch = false;
-    showCollectionSelect = false;
-    showLogo = true;
-  }
 
   // About Dialog
 
@@ -342,82 +284,24 @@
   {:else}
     <div class="head">
       <nav class="nav-bar">
-        {#if showLogo}
-          <ul>
-            <li>
-              <h4 class="logo">
-                <a href=".">
-                  {#if smallScreen}
-                    V
-                  {:else}
-                    Volna
-                  {/if}
-                </a>
-              </h4>
-            </li>
-          </ul>
+        <ul>
+          <li>
+            <h4 class="logo">
+              <a href=".">
+                {#if smallScreen}
+                  V
+                {:else}
+                  Volna
+                {/if}
+              </a>
+            </h4>
+          </li>
+        </ul>
+        {#if showComponent == "browser"}
+          <Breadcrumb />
         {/if}
         <ul class="right-bar">
-          <li class="search-bar-box">
-            <div class="search-bar">
-              {#if showCollectionSelect}
-                <CollectionSelector selected={$selectedCollection} />
-                {#if smallScreen}
-                  <!-- svelte-ignore a11y-click-events-have-key-events -->
-                  <span
-                    role="button"
-                    tabindex="0"
-                    class="button-like"
-                    aria-label="Close collection list"
-                    on:click={closeNavInput}><CloseIcon size="1.6rem" /></span
-                  >
-                {/if}
-              {/if}
-
-              {#if showSearch}
-                <input
-                  type="text"
-                  name="search"
-                  enterkeyhint="search"
-                  inputmode="search"
-                  placeholder="Search"
-                  on:keyup={checkSearch}
-                  bind:value={searchValue}
-                  use:gainFocus
-                />
-                {#if smallScreen}
-                  <!-- svelte-ignore a11y-click-events-have-key-events -->
-                  <span
-                    role="button"
-                    tabindex="0"
-                    class="button-like"
-                    aria-label="Close search"
-                    on:click={closeNavInput}><CloseIcon size="1.6rem" /></span
-                  >
-                {/if}
-              {/if}
-            </div>
-          </li>
           <li class="icons">
-            {#if !showCollectionSelect && !showSearch && smallScreen}
-              <!-- svelte-ignore a11y-click-events-have-key-events -->
-              <span
-                role="button"
-                tabindex="0"
-                class="button-like"
-                aria-label="Open collection list"
-                on:click={toggleCollectionsSelect}
-                ><CollectionsIcon size="1.5rem" /></span
-              >
-              <!-- svelte-ignore a11y-click-events-have-key-events -->
-              <span
-                role="button"
-                tabindex="0"
-                class="button-like"
-                aria-label="Open search"
-                on:click={toggleSearch}><SearchIcon size="1.5rem" /></span
-              >
-            {/if}
             <Menu on:menu={actOnMenu} />
           </li>
         </ul>
@@ -433,7 +317,6 @@
         <VkImport on:close={() => (showComponent = "browser")} />
       </div>
     {:else}
-      <Breadcrumb />
       <div class="browser" bind:this={container}>
         {#if isInitialized}
           <Browser {container} infoOpen={!smallScreen} bind:this={browser} />
@@ -472,17 +355,8 @@
 </div>
 
 <style>
-  .icons span.with-text {
-    display: inline-flex;
-  }
-
   .red {
     color: red;
-  }
-
-  .with-text span {
-    color: var(--contrast);
-    margin-left: 0.2rem;
   }
 
   .logo {
@@ -496,18 +370,6 @@
     flex-grow: 1;
   }
 
-  .search-bar {
-    display: flex;
-    flex-direction: row;
-  }
-
-  .search-bar-box {
-    flex-grow: 1;
-  }
-
-  .search-bar-box input {
-    margin-bottom: 0;
-  }
   main {
     padding: 16px;
     display: flex;
