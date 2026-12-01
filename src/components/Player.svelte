@@ -169,7 +169,7 @@
       const source = analyserCtx.createMediaElementSource(player);
       analyser = analyserCtx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.7;
+      analyser.smoothingTimeConstant = 0.6;
       source.connect(analyser);
       analyser.connect(analyserCtx.destination);
       freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -188,8 +188,8 @@
   function bgLoop(ts: number) {
     bgRafId = 0;
     if (!analyser || !freqData) return;
-    // ~20 кадров/с достаточно для плавной пульсации фона
-    if (ts - bgLastUpdate < 50) {
+    // ~30 кадров/с — отзывчивая пульсация без лишней нагрузки
+    if (ts - bgLastUpdate < 33) {
       bgRafId = requestAnimationFrame(bgLoop);
       return;
     }
@@ -207,13 +207,13 @@
         return sum / ((to - from) * 255);
       };
       // Усиление с мягкой компрессией: тихая музыка тоже заметно «дышит»
-      const boost = (v: number) => Math.min(1, Math.pow(v * 1.9, 0.8));
+      const boost = (v: number) => Math.min(1, Math.pow(v * 2.6, 0.7));
       targetBass = boost(avg(1, Math.floor(n * 0.12)));
       targetMid = boost(avg(Math.floor(n * 0.12), Math.floor(n * 0.5)));
       targetTreble = boost(avg(Math.floor(n * 0.5), n));
     }
 
-    const k = paused ? 0.1 : 0.35; // на паузе фон плавно затухает
+    const k = paused ? 0.1 : 0.45; // на паузе фон плавно затухает
     bgLevels.bass += (targetBass - bgLevels.bass) * k;
     bgLevels.mid += (targetMid - bgLevels.mid) * k;
     bgLevels.treble += (targetTreble - bgLevels.treble) * k;
