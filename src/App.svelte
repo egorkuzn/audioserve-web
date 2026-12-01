@@ -284,27 +284,9 @@
   {:else}
     <div class="head">
       <nav class="nav-bar">
-        <ul>
-          <li>
-            <h4 class="logo">
-              <a href=".">
-                {#if smallScreen}
-                  V
-                {:else}
-                  Volna
-                {/if}
-              </a>
-            </h4>
-          </li>
-        </ul>
-        {#if showComponent == "browser"}
-          <Breadcrumb />
-        {/if}
-        <ul class="right-bar">
-          <li class="icons">
-            <Menu on:menu={actOnMenu} />
-          </li>
-        </ul>
+        <Breadcrumb>
+          <Menu on:menu={actOnMenu} />
+        </Breadcrumb>
       </nav>
     </div>
 
@@ -357,17 +339,6 @@
 <style>
   .red {
     color: red;
-  }
-
-  .logo {
-    margin-bottom: 0;
-  }
-
-  .icons {
-    display: flex;
-  }
-  .right-bar {
-    flex-grow: 1;
   }
 
   main {

@@ -8,7 +8,6 @@
     selectedTranscoding,
     transcodings,
   } from "../state/stores";
-  import Menu from "svelte-material-icons/Menu.svelte";
   import {
     FolderType,
     StorageKeys,
@@ -61,11 +60,12 @@
   <!-- svelte-ignore a11y-invalid-attribute -->
   <a
     href="#"
+    class="menu-text"
     on:click|preventDefault={() => (menuVisible = !menuVisible)}
     aria-label="Menu"
     aria-expanded={menuVisible}
     bind:this={menuButton}
-    id="main-menu-button"><Menu size="1.9rem" /></a
+    id="main-menu-button">Меню</a
   >
   {#if menuVisible}
     <div
@@ -182,6 +182,12 @@
   .dropdown {
     position: relative;
     display: inline-block;
+  }
+
+  .menu-text {
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
   }
 
   .dropdown-content {
