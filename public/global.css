@@ -146,3 +146,36 @@ ul.items-list li:hover {
 .toaster li {
   list-style: none;
 }
+
+/* Audio-reactive background: три радиальных «пятна» пульсируют
+   по уровню баса / середины / верхов, оттенок дрейфует со средними частотами.
+   Переменные --bg-bass/mid/treble/hue выставляет Player.svelte через AnalyserNode. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 60% 50% at 18% 88%,
+      hsla(var(--bg-hue, 260), 85%, 60%, calc(var(--bg-bass, 0) * 0.35)),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 85% 15%,
+      hsla(calc(var(--bg-hue, 260) + 60), 80%, 62%, calc(var(--bg-mid, 0) * 0.30)),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 55% 50%,
+      hsla(calc(var(--bg-hue, 260) + 170), 85%, 68%, calc(var(--bg-treble, 0) * 0.22)),
+      transparent 70%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    display: none;
+  }
+}

@@ -146,6 +146,92 @@
 
   function onPlayStarted() {
     autorewind();
+    ensureAudioAnalyser();
+    if (analyserCtx && analyserCtx.state === "suspended") {
+      analyserCtx.resume().catch(() => {});
+    }
+    startBgLoop();
+  }
+
+  // --- Аудио-реактивный фон: градиент пульсирует в такт музыке ---
+  let analyserCtx: AudioContext | null = null;
+  let analyser: AnalyserNode | null = null;
+  let freqData: Uint8Array<ArrayBuffer> | null = null;
+  let bgRafId = 0;
+  let bgLastUpdate = 0;
+  const bgLevels = { bass: 0, mid: 0, treble: 0 };
+
+  function ensureAudioAnalyser() {
+    if (analyser || !player) return;
+    try {
+      analyserCtx = new AudioContext();
+      // Звук теперь идёт через Web Audio graph — обязательно выводим в destination
+      const source = analyserCtx.createMediaElementSource(player);
+      analyser = analyserCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.75;
+      source.connect(analyser);
+      analyser.connect(analyserCtx.destination);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+    } catch (e) {
+      console.warn("Audio-reactive background unavailable", e);
+      analyser = null;
+      analyserCtx = null;
+    }
+  }
+
+  function startBgLoop() {
+    if (bgRafId || !analyser) return;
+    bgRafId = requestAnimationFrame(bgLoop);
+  }
+
+  function bgLoop(ts: number) {
+    bgRafId = 0;
+    if (!analyser || !freqData) return;
+    // ~20 кадров/с достаточно для плавной пульсации фона
+    if (ts - bgLastUpdate < 50) {
+      bgRafId = requestAnimationFrame(bgLoop);
+      return;
+    }
+    bgLastUpdate = ts;
+
+    let targetBass = 0;
+    let targetMid = 0;
+    let targetTreble = 0;
+    if (!paused) {
+      analyser.getByteFrequencyData(freqData);
+      const n = freqData.length;
+      const avg = (from: number, to: number) => {
+        let sum = 0;
+        for (let i = from; i < to; i++) sum += freqData[i];
+        return sum / ((to - from) * 255);
+      };
+      targetBass = avg(1, Math.floor(n * 0.12));
+      targetMid = avg(Math.floor(n * 0.12), Math.floor(n * 0.5));
+      targetTreble = avg(Math.floor(n * 0.5), n);
+    }
+
+    const k = paused ? 0.1 : 0.35; // на паузе фон плавно затухает
+    bgLevels.bass += (targetBass - bgLevels.bass) * k;
+    bgLevels.mid += (targetMid - bgLevels.mid) * k;
+    bgLevels.treble += (targetTreble - bgLevels.treble) * k;
+
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--bg-bass", bgLevels.bass.toFixed(3));
+    rootStyle.setProperty("--bg-mid", bgLevels.mid.toFixed(3));
+    rootStyle.setProperty("--bg-treble", bgLevels.treble.toFixed(3));
+    rootStyle.setProperty("--bg-hue", (250 + bgLevels.mid * 80).toFixed(1));
+
+    const settled =
+      paused &&
+      Math.max(bgLevels.bass, bgLevels.mid, bgLevels.treble) < 0.015;
+    if (settled) {
+      rootStyle.setProperty("--bg-bass", "0");
+      rootStyle.setProperty("--bg-mid", "0");
+      rootStyle.setProperty("--bg-treble", "0");
+    } else {
+      bgRafId = requestAnimationFrame(bgLoop);
+    }
   }
 
   function onPlayPaused() {
@@ -852,6 +938,11 @@
     cache?.removeListener(updateCurrentlyPlaying);
     player?.removeEventListener("progress", updateBuffered);
     player?.removeEventListener("play", onPlayStarted);
+    if (bgRafId) cancelAnimationFrame(bgRafId);
+    bgRafId = 0;
+    analyserCtx?.close().catch(() => {});
+    analyserCtx = null;
+    analyser = null;
     player?.removeEventListener("pause", onPlayPaused);
   });
 
