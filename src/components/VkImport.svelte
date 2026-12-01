@@ -58,10 +58,13 @@
         credentials: "include",
       });
       if (!response.ok) throw new Error(await response.text());
-      job = await response.json();
-      if (isActive) {
+      const nextJob: ImportJob = await response.json();
+      job = nextJob;
+      // Reactive isActive обновится только на следующем flush Svelte.
+      // Решение о продолжении опроса принимаем по свежему ответу сервера.
+      if (!["done", "error"].includes(nextJob.status)) {
         pollTimer = setTimeout(() => pollJob(jobId), 1500);
-      } else if (job.status === "done") {
+      } else if (nextJob.status === "done") {
         url = "";
       }
     } catch (e) {
