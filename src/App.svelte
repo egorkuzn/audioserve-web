@@ -5,7 +5,6 @@
   import SearchIcon from "svelte-material-icons/Magnify.svelte";
   import CollectionsIcon from "svelte-material-icons/LibraryShelves.svelte";
   import CloseIcon from "svelte-material-icons/Close.svelte";
-  import DownloadIcon from "svelte-material-icons/DownloadMultiple.svelte";
   import SleepIcon from "svelte-material-icons/AlarmSnooze.svelte";
   import SleepCancelIcon from "svelte-material-icons/AlarmOff.svelte";
   import { SvelteToast, toast } from "@zerodevx/svelte-toast";
@@ -21,7 +20,6 @@
     currentFolder,
     windowSize,
     playItem,
-    pendingDownloads,
     sleepTime,
     positionsApi,
     group,
@@ -52,7 +50,6 @@
   export let cache: Cache;
   if (cache) {
     cache.maxParallelLoads = $config.maxParallelDownload;
-    cache.onQueueSizeChanged((n) => pendingDownloads.set(n));
     setContext("cache", cache);
   }
   export let initialHash: string | undefined;
@@ -322,23 +319,9 @@
     showLogo = true;
   }
 
-  // Preferch Download section
-
-  const DOWNLOAD_DIALOG_ID = "cancel-prefetch-dialog";
-  const ABOUT_DIALOG_ID = "about-dialog";
-
-  let cancelPrefetchDialog: ConfirmDialog;
-
-  function showDownloadDialog(evt) {
-    cancelPrefetchDialog.toggleModal(evt);
-  }
-
-  function cancelAllPrefetch() {
-    console.debug("Cancel all prefetch loads");
-    cache.cancelPendingLoads("", true, true);
-  }
-
   // About Dialog
+
+  const ABOUT_DIALOG_ID = "about-dialog";
 
   let aboutDialog: ConfirmDialog;
 
@@ -497,20 +480,6 @@
               >
             {/if}
             {#if (!showCollectionSelect && !showSearch) || !smallScreen}
-              {#if $pendingDownloads > 0}
-                <!-- svelte-ignore a11y-click-events-have-key-events -->
-                <span
-                  role="button"
-                  tabindex="0"
-                  aria-label="Pending downloads"
-                  on:click={showDownloadDialog}
-                  class="with-text button-like"
-                >
-                  <DownloadIcon size="1.5rem" />
-                  <span>{$pendingDownloads}</span>
-                </span>
-              {/if}
-
               {#if $sleepTime > 0}
                 <!-- svelte-ignore a11y-click-events-have-key-events -->
                 <span
@@ -580,17 +549,6 @@
     {/if}
   {/if}
 </main>
-
-<ConfirmDialog
-  id={DOWNLOAD_DIALOG_ID}
-  bind:this={cancelPrefetchDialog}
-  confirmAction={cancelAllPrefetch}
->
-  <svelte:fragment slot="header">Cancel All Running Loads?</svelte:fragment>
-  <svelte:fragment slot="body"
-    >Do you want to cancel all currently running loads of audio files?</svelte:fragment
-  >
-</ConfirmDialog>
 
 <ConfirmDialog id={ABOUT_DIALOG_ID} noConfirm={true} bind:this={aboutDialog}>
   <svelte:fragment slot="header">Audioserve Web Client</svelte:fragment>
