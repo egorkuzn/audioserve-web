@@ -1,11 +1,11 @@
 <script lang="ts">
   import { apiConfig, group, isAuthenticated } from "../state/stores";
-  import { AuthenticationApi } from "../client/apis";
   import { setGroup } from "../util/auth";
   import { Configuration } from "../client";
   import { StorageKeys } from "../types/enums";
   import { getContext } from "svelte";
 
+  let username = localStorage.getItem(StorageKeys.USER) || "";
   let totpCode = "";
   let playbackGroup: string = localStorage.getItem(StorageKeys.GROUP);
   let loginError = false;
@@ -15,13 +15,20 @@
   async function login() {
     console.debug("Initiating client login");
     loginError = false;
-    if (!/^\d{6}$/.test(totpCode) || isLoggingIn) return;
+    if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(username) || !/^\d{6}$/.test(totpCode) || isLoggingIn)
+      return;
 
     isLoggingIn = true;
-    const client = new AuthenticationApi($apiConfig);
     try {
-      await client.authenticatePost({ secret: totpCode });
+      const response = await fetch(`${$apiConfig.basePath}/authenticate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ user: username, secret: totpCode }),
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error(`Authentication failed: ${response.status}`);
       console.debug("Client successfully authenticated with server");
+      localStorage.setItem(StorageKeys.USER, username);
       $isAuthenticated = true;
       apiConfig.update(
         (cfg) =>
@@ -30,7 +37,9 @@
             credentials: cfg.credentials,
           })
       );
-      setGroup(playbackGroup);
+      // Позиции и «дослушано» разделены по пользователю, если группа не задана вручную.
+      const serverUser = response.headers.get("x-volna-user");
+      setGroup(playbackGroup || serverUser || username);
     } catch (e) {
       console.error("Login error", e);
       loginError = true;
@@ -52,10 +61,24 @@
   {/if}
   {#if loginError}
     <p class="warning" role="alert">
-      Неверный или просроченный код. При частых ошибках подождите пять минут.
+      Неверный логин или просроченный код. При частых ошибках подождите пять минут.
     </p>
   {/if}
   <form on:submit|preventDefault={login}>
+    <label for="username">Пользователь</label>
+    <input
+      type="text"
+      name="username"
+      id="username"
+      inputmode="text"
+      autocapitalize="none"
+      autocorrect="off"
+      autocomplete="username"
+      placeholder="egor"
+      required
+      disabled={isLoggingIn}
+      bind:value={username}
+    />
     <label for="totp-code">Код Google Authenticator</label>
     <input
       type="text"
@@ -75,6 +98,7 @@
       type="text"
       name="playback-group"
       id="playback-group"
+      placeholder="по умолчанию — как пользователь"
       bind:value={playbackGroup}
     />
     <button id="login-button" disabled={isLoggingIn}>
