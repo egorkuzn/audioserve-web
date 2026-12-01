@@ -38,6 +38,11 @@
   let isSubmitting = false;
   let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // Загрузка свежих cookies (JSON-экспорты J2TEAM / Cookie-Editor).
+  let sessionBusy = false;
+  let sessionMessage = "";
+  let sessionError = "";
+
   $: isActive = job && !["done", "error"].includes(job.status);
   $: searchMode = isSearchLink(url);
 
@@ -128,6 +133,54 @@
     }
   }
 
+  async function uploadSession(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    sessionMessage = "";
+    sessionError = "";
+    if (!files.length || sessionBusy) return;
+    if (files.length > 4) {
+      sessionError = "Выберите не больше 4 JSON-файлов.";
+      input.value = "";
+      return;
+    }
+    sessionBusy = true;
+    try {
+      const exports: unknown[] = [];
+      for (const file of files) {
+        if (file.size > 128 * 1024) throw new Error(`файл ${file.name} больше 128 КБ`);
+        try {
+          exports.push(JSON.parse(await file.text()));
+        } catch {
+          throw new Error(`файл ${file.name} не является JSON-экспортом cookies`);
+        }
+      }
+      const response = await fetch("/api/v1/vk/session", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ exports }),
+      });
+      // importer отвечает JSON только на успех; ошибки приходят plain-text.
+      const text = await response.text();
+      let result: { user?: string; message?: string } = {};
+      try {
+        result = JSON.parse(text);
+      } catch {
+        // текстовый ответ — покажем как есть
+      }
+      if (!response.ok) {
+        throw new Error(result.message || text.trim() || `сервер ответил ${response.status}`);
+      }
+      sessionMessage = `VK-сессия обновлена (пользователь ${result.user}). Можно импортировать.`;
+    } catch (e) {
+      sessionError = `Не удалось загрузить cookies: ${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      sessionBusy = false;
+      input.value = "";
+    }
+  }
+
   function isSearchLink(raw: string) {
     try {
       const parsed = new URL(raw.trim());
@@ -149,7 +202,7 @@
 
   function readableError(e: unknown, action = "импорт") {
     const message = e instanceof Error ? e.message : String(e);
-    return `Не удалось выполнить ${action}: ${message}. Если требуется новая VK-сессия, обновите cookies на сервере.`;
+    return `Не удалось выполнить ${action}: ${message}. Если требуется новая VK-сессия, загрузите свежие cookies в блоке ниже.`;
   }
 
   function stopPolling() {
@@ -243,6 +296,28 @@
     </details>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
+
+  <details class="session">
+    <summary>Обновить VK-сессию (cookies)</summary>
+    <p>
+      Выберите JSON-файлы, выгруженные расширением J2TEAM Cookies:
+      один со вкладки <code>vk.ru</code>, второй — со вкладки
+      <code>https://login.vk.ru/?act=web_token</code>. Сервер сам возьмёт из них
+      remixsid и p, проверит сессию и будет обновлять токены.
+    </p>
+    <label class="session-upload" class:busy={sessionBusy}>
+      <input
+        type="file"
+        accept=".json,application/json"
+        multiple
+        disabled={sessionBusy}
+        on:change={uploadSession}
+      />
+      <span>{sessionBusy ? "Загрузка и проверка…" : "Выбрать JSON-файлы cookies"}</span>
+    </label>
+    {#if sessionMessage}<p class="session-ok" role="status">{sessionMessage}</p>{/if}
+    {#if sessionError}<p class="error" role="alert">{sessionError}</p>{/if}
+  </details>
 </section>
 
 <style>
@@ -314,5 +389,32 @@
   .track-error {
     color: var(--del-color, #d32f2f);
     overflow-wrap: anywhere;
+  }
+  .session {
+    margin-top: 2rem;
+  }
+  .session-upload {
+    display: inline-block;
+  }
+  .session-upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  .session-upload span {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--primary, #1565c0);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .session-upload.busy span {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .session-ok {
+    color: var(--ins-color, #2e7d32);
   }
 </style>
