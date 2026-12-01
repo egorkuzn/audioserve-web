@@ -211,7 +211,6 @@
     rootStyle.setProperty("--bg-mid", bgLevels.mid.toFixed(3));
     rootStyle.setProperty("--bg-treble", bgLevels.treble.toFixed(3));
     rootStyle.setProperty("--bg-level", level.toFixed(3));
-    rootStyle.setProperty("--bg-hue", (262 + bgLevels.mid * 38).toFixed(1));
 
     const settled =
       paused &&

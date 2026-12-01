@@ -17,6 +17,9 @@
   --lg-green: #34c759;
   --lg-orange: #ff8d28;
   --lg-yellow: #ffcc00;
+  --lg-indigo: #5856d6;
+  --lg-teal: #30b0c7;
+  --lg-pink: #ff2d55;
   --lg-gray: #8e8e93;
   --lg-gray-2: #aeaeb2;
   --lg-gray-3: #c7c7cc;
@@ -91,6 +94,9 @@
   --lg-green: #30d158;
   --lg-orange: #ff9f0a;
   --lg-yellow: #ffd60a;
+  --lg-indigo: #7d7aff;
+  --lg-teal: #64d2ff;
+  --lg-pink: #ff375f;
   --lg-gray-2: #636366;
   --lg-gray-3: #48484a;
   --lg-gray-4: #3a3a3c;
@@ -137,6 +143,9 @@
     --lg-green: #30d158;
     --lg-orange: #ff9f0a;
     --lg-yellow: #ffd60a;
+  --lg-indigo: #7d7aff;
+  --lg-teal: #64d2ff;
+  --lg-pink: #ff375f;
     --lg-gray-2: #636366;
     --lg-gray-3: #48484a;
     --lg-gray-4: #3a3a3c;
@@ -252,6 +261,9 @@ body {
   height: 100%;
   font-family: var(--lg-font);
   background-color: var(--lg-bg);
+  /* Свой stacking context: аудио-реактивный body::before (z-index: -1)
+     рисуется НАД фоном body, но ПОД контентом */
+  isolation: isolate;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -517,10 +529,11 @@ dialog article {
 }
 
 /* ---------- Аудио-реактивный фон ---------- */
-/* Три крупных «авроральных» пятна (фиолетовый бас / циановая середина /
-   розовые верха) пульсируют по спектру и слегка смещаются; общий
-   linear-подтон дышит громкостью. Переменные --bg-bass/mid/treble/level/hue
-   выставляет Player.svelte через AnalyserNode. */
+/* Три крупных пятна в системных цветах кита (indigo — бас, teal —
+   середина, pink — верха) пульсируют по спектру и слегка смещаются;
+   общий linear-подтон дышит громкостью. Сквозь стеклянные панели
+   (backdrop-filter) фон красиво рассеивается. Переменные
+   --bg-bass/mid/treble/level выставляет Player.svelte через AnalyserNode. */
 body::before {
   content: "";
   position: fixed;
@@ -530,23 +543,23 @@ body::before {
   background:
     radial-gradient(
       ellipse 90% 80% at calc(12% + var(--bg-bass, 0) * 12%) 92%,
-      hsla(var(--bg-hue, 262), 92%, 58%, calc(var(--bg-bass, 0) * 0.5)),
+      color-mix(in srgb, var(--lg-indigo) calc(var(--bg-bass, 0) * 55%), transparent),
       transparent 62%
     ),
     radial-gradient(
       ellipse 85% 75% at calc(90% - var(--bg-mid, 0) * 10%) 8%,
-      hsla(calc(var(--bg-hue, 262) - 72), 88%, 52%, calc(var(--bg-mid, 0) * 0.42)),
+      color-mix(in srgb, var(--lg-teal) calc(var(--bg-mid, 0) * 48%), transparent),
       transparent 62%
     ),
     radial-gradient(
       ellipse 80% 75% at 50% calc(48% + var(--bg-treble, 0) * 14%),
-      hsla(calc(var(--bg-hue, 262) + 92), 92%, 64%, calc(var(--bg-treble, 0) * 0.34)),
+      color-mix(in srgb, var(--lg-pink) calc(var(--bg-treble, 0) * 42%), transparent),
       transparent 62%
     ),
     linear-gradient(
       135deg,
-      hsla(var(--bg-hue, 262), 85%, 60%, calc(var(--bg-level, 0) * 0.14)),
-      hsla(calc(var(--bg-hue, 262) + 100), 85%, 62%, calc(var(--bg-level, 0) * 0.14))
+      color-mix(in srgb, var(--lg-indigo) calc(var(--bg-level, 0) * 16%), transparent),
+      color-mix(in srgb, var(--lg-blue) calc(var(--bg-level, 0) * 16%), transparent)
     );
 }
 
