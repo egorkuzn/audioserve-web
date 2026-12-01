@@ -305,6 +305,35 @@
       <code>https://login.vk.ru/?act=web_token</code>. Сервер сам возьмёт из них
       remixsid и p, проверит сессию и будет обновлять токены.
     </p>
+    <details class="session-help">
+      <summary>Как получить эти файлы? Пошаговая инструкция</summary>
+      <ol>
+        <li>Откройте <code>vk.ru</code> в Chrome и войдите в свой аккаунт — должна открыться лента.</li>
+        <li>
+          Установите расширение <strong>J2TEAM Cookies</strong> из Chrome Web Store
+          (официальное — разработчик JUNO_OKYO). После установки нажмите значок пазла
+          справа от адресной строки и закрепите расширение кнопкой-канцелярией.
+        </li>
+        <li>
+          На вкладке <code>vk.ru</code> нажмите значок печеньки J2TEAM на панели.
+          Поле <em>Password</em> оставьте пустым и нажмите <strong>Export</strong> —
+          скачается файл <code>vk.ru_….json</code>.
+        </li>
+        <li>
+          Откройте новую вкладку с адресом <code>https://login.vk.ru/?act=web_token</code>.
+          Появится текст с ошибкой — так и должно быть. Не закрывая вкладку, снова нажмите
+          печеньку → <strong>Export</strong> — скачается <code>login.vk.ru_….json</code>.
+        </li>
+        <li>
+          Вернитесь сюда и выберите оба файла кнопкой ниже (в диалоге зажмите Ctrl / Cmd,
+          чтобы отметить два файла). Сервер сам возьмёт из них remixsid и p.
+        </li>
+      </ol>
+      <p class="session-note">
+        Файлы cookies — это фактически ваш пароль от VK: не пересылайте их никому и не жмите
+        «Выйти» в VK после выгрузки, иначе сессия сбросится и выгрузку нужно будет повторить.
+      </p>
+    </details>
     <label class="session-upload" class:busy={sessionBusy}>
       <input
         type="file"
@@ -392,6 +421,20 @@
   }
   .session {
     margin-top: 2rem;
+  }
+  .session-help {
+    margin: 0.75rem 0 1rem;
+  }
+  .session-help ol {
+    margin: 0.5rem 0 0;
+    padding-left: 1.5rem;
+  }
+  .session-help li {
+    margin: 0.5rem 0;
+  }
+  .session-note {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
   }
   .session-upload {
     display: inline-block;
