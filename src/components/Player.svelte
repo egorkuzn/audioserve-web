@@ -21,7 +21,6 @@
   import ForwardIcon from "svelte-material-icons/Redo.svelte";
   import SpeedIcon from "svelte-material-icons/SpeedometerMedium.svelte";
   import VolumeIcon from "svelte-material-icons/VolumeHigh.svelte";
-  import ExpandIcon from "svelte-material-icons/ChevronUp.svelte";
   import CollapsIcon from "svelte-material-icons/ChevronDown.svelte";
 
   import {
@@ -32,18 +31,15 @@
     positionWsApi,
     positionsApi,
     selectedCollection,
-    windowSize,
   } from "../state/stores";
   import { FolderType, NavigateTarget, StorageKeys } from "../types/enums";
   import { PlayItem } from "../types/play-item";
   import { formatTime, formatTimeAgo } from "../util/date";
   import { splitExtInName, splitPath, splitRootPath, splitUrl } from "../util";
   import CacheIndicator from "./CacheIndicator.svelte";
-  import CoverIcon from "./FolderIcon.svelte";
   import { Throttler } from "../util/events";
-  import { getLocationPath, saveConfig } from "../util/browser";
+  import { getLocationPath } from "../util/browser";
   import { calculateAutorewind } from "../util/play";
-  import { SMALL_SCREEN_WIDTH_LIMIT } from "../types/constants";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import { PositionExtraApi } from "../client-position/extra-api";
   import type { Position } from "../client";
@@ -76,7 +72,7 @@
   const dispatch = createEventDispatcher();
   const cache: Cache = getContext("cache");
 
-  let expanded = $config.expandedPlayerTray;
+  let nowPlaying = false;
 
   let duration: number;
   let expectedDuration: number;
@@ -788,10 +784,12 @@
   }
 
   function navigateToFolder() {
+    nowPlaying = false;
     dispatch("navigate", NavigateTarget.PLAYLIST_FOLDER);
   }
 
   function locateFile() {
+    nowPlaying = false;
     dispatch("navigate", NavigateTarget.PLAY_ITEM);
   }
 
@@ -923,96 +921,110 @@
   let newerPositionDialog: ConfirmDialog;
 </script>
 
-<div class="player-separator">
+<div class="mini-player">
+  <div class="mini-progress" aria-hidden="true">
+    <div
+      class="mini-progress-fill"
+      style="width: {Math.min(
+        100,
+        (progressValue / Math.max(expectedDuration || 1, 1)) * 100,
+      )}%"
+    ></div>
+  </div>
+  <div class="cover-thumb" aria-hidden="true"></div>
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <div
-    tabindex="0"
+    class="mini-meta"
     role="button"
-    aria-label="More Controls"
-    aria-expanded={expanded}
-    class="player-expand-button button-like"
-    on:click={() => {
-      expanded = !expanded;
-      $config.expandedPlayerTray = expanded;
-      saveConfig($config);
-    }}
+    tabindex="0"
+    aria-label="Открыть полный плеер"
+    on:click={() => (nowPlaying = true)}
   >
-    {#if expanded}<CollapsIcon size="48px" />{:else}<ExpandIcon
-        size="48px"
-      />{/if}
+    <strong class="mini-title">{fileDisplayName}</strong>
+    <small class="mini-sub">{folder}</small>
+  </div>
+  <audio
+    preload="none"
+    crossorigin="use-credentials"
+    bind:duration
+    bind:currentTime={playbackTime}
+    bind:paused
+    bind:volume
+    bind:playbackRate
+    bind:this={player}
+    on:error={playerError}
+    on:ended={tryNextFile}
+  />
+  <div class="mini-buttons">
+    <!-- svelte-ignore a11y-click-events-have-key-events -->
+    <span
+      tabindex="0"
+      role="button"
+      aria-label={paused ? "Play" : "Pause"}
+      class="control-button button-like"
+      class:blink={preparingPlayback}
+      on:click={playPause}
+    >
+      {#if paused}<PlayIcon size="34px" />{:else}<PauseIcon size="34px" />{/if}
+    </span>
+    <!-- svelte-ignore a11y-click-events-have-key-events -->
+    <span
+      tabindex="0"
+      role="button"
+      aria-label="Next"
+      class="control-button button-like"
+      on:click={playNext}
+    >
+      <NextIcon size="34px" />
+    </span>
   </div>
 </div>
 
-{#if expanded}
-  <div class="extra-controls">
-    <div class="volume-control slider-control extra-control">
-      <span><VolumeIcon size={fileIconSize} /></span>
-      <input
-        tabindex="0"
-        type="range"
-        name="volume"
-        id="volume"
-        min="0"
-        max="1"
-        step="0.01"
-        aria-label="Volume"
-        bind:value={volume}
-      />
-      <span class="control-value">{volume.toFixed(2)}</span>
-    </div>
+<svelte:window
+  on:keydown={(evt) => {
+    if (nowPlaying && evt.key === "Escape") nowPlaying = false;
+  }}
+/>
 
-    <div class="speed-control slider-control extra-control">
-      <span><SpeedIcon size={fileIconSize} /></span>
-      <input
+{#if nowPlaying}
+  <div class="now-playing" role="dialog" aria-modal="true" aria-label="Сейчас играет">
+    <!-- svelte-ignore a11y-click-events-have-key-events -->
+    <span
+      class="np-close button-like"
+      role="button"
+      tabindex="0"
+      aria-label="Скрыть плеер"
+      on:click={() => (nowPlaying = false)}
+    >
+      <CollapsIcon size="40px" />
+    </span>
+
+    <div class="np-cover" aria-hidden="true"></div>
+
+    <div class="np-meta">
+      <!-- svelte-ignore a11y-click-events-have-key-events -->
+      <div
+        class="np-title link-like"
+        role="link"
         tabindex="0"
-        type="range"
-        name="playback-speed"
-        id="playback-speed"
-        min="0.5"
-        max="3"
-        step="0.1"
-        aria-label="Playback Speed"
-        bind:value={playbackRate}
-      />
-      <span class="control-value">{playbackRate.toFixed(1)}</span>
-    </div>
-  </div>
-{/if}
-<div class="player-wrapper">
-  {#if $windowSize.width > SMALL_SCREEN_WIDTH_LIMIT && $playList.hasImage}
-    <div class="icon" aria-hidden="true" on:click={navigateToFolder}>
-      <CoverIcon name="" path={$playList.folder} size="128px" />
-    </div>
-  {/if}
-  <div class="player-inner">
-    <div class="info">
-      <div class="item-info" id="file-info">
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <span
-          role="link"
-          tabindex="0"
-          aria-label="Locate currently playing file"
-          id="file-name"
-          class="item-name link-like"
-          on:click={locateFile}
-        >
-          {fileDisplayName}
-        </span>
+        aria-label="Показать файл в списке"
+        on:click={locateFile}
+      >
+        {fileDisplayName}
+      </div>
+      <!-- svelte-ignore a11y-click-events-have-key-events -->
+      <div
+        class="np-sub link-like"
+        role="link"
+        tabindex="0"
+        aria-label="Перейти к папке"
+        on:click={navigateToFolder}
+      >
+        {folder}
       </div>
     </div>
-    <div class="player">
-      <audio
-        preload="none"
-        crossorigin="use-credentials"
-        bind:duration
-        bind:currentTime={playbackTime}
-        bind:paused
-        bind:volume
-        bind:playbackRate
-        bind:this={player}
-        on:error={playerError}
-        on:ended={tryNextFile}
-      />
+
+    <div class="player np-block">
       <div class="play-time" aria-label="Current time in file">
         {formattedCurrentTime}
       </div>
@@ -1038,7 +1050,8 @@
         {formattedDuration}
       </div>
     </div>
-    <div class="controls-bar">
+
+    <div class="controls-bar np-block">
       <div class="player-controls">
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
@@ -1098,14 +1111,44 @@
         >
           <NextIcon size={controlSize} />
         </span>
+      </div>
+    </div>
 
-        <!-- <span class="control-button" on:click={null}>
-    <span><SpeedIcon size="{controlSize}" /></span>
-  </span> -->
+    <div class="extra-controls np-block">
+      <div class="volume-control slider-control extra-control">
+        <span><VolumeIcon size={fileIconSize} /></span>
+        <input
+          tabindex="0"
+          type="range"
+          name="volume"
+          id="volume"
+          min="0"
+          max="1"
+          step="0.01"
+          aria-label="Volume"
+          bind:value={volume}
+        />
+        <span class="control-value">{volume.toFixed(2)}</span>
+      </div>
+
+      <div class="speed-control slider-control extra-control">
+        <span><SpeedIcon size={fileIconSize} /></span>
+        <input
+          tabindex="0"
+          type="range"
+          name="playback-speed"
+          id="playback-speed"
+          min="0.5"
+          max="3"
+          step="0.1"
+          aria-label="Playback Speed"
+          bind:value={playbackRate}
+        />
+        <span class="control-value">{playbackRate.toFixed(1)}</span>
       </div>
     </div>
   </div>
-</div>
+{/if}
 <ConfirmDialog id="newer-position-dialog" bind:this={newerPositionDialog}>
   <svelte:fragment slot="header">Newer Playback Position</svelte:fragment>
   <svelte:fragment slot="body">
@@ -1123,85 +1166,166 @@
 </ConfirmDialog>
 
 <style>
-  .icon {
-    padding-right: 1em;
-    padding-top: 1em;
+  /* --- Мини-плеер (пилюля над нижним краем) --- */
+  .mini-player {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.5rem 0.4rem;
+  }
+
+  .mini-progress {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--lg-fill-3, rgba(118, 118, 128, 0.16));
+    overflow: hidden;
+  }
+
+  .mini-progress-fill {
+    height: 100%;
+    background: var(--lg-accent, var(--primary));
+    transition: width 0.3s linear;
+  }
+
+  /* Заглушка обложки — оранжевый квадрат */
+  .cover-thumb {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--lg-orange, #ff9f0a);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .mini-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     cursor: pointer;
   }
 
-  .player-inner {
-    flex-grow: 1;
-    flex-shrink: 1;
-    min-width: 250px;
-  }
-
-  .player-wrapper {
-    display: flex;
-    flex-direction: row;
-  }
-
-  .extra-controls {
-    margin-top: 1rem;
-  }
-
-  .extra-control {
-    display: flex;
-    flex-direction: row;
-    gap: 1em;
-    height: 2em;
-  }
-  .slider-control {
-    flex-grow: 1;
-  }
-
-  .player-separator {
-    background-image: linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0),
-      rgba(var(--background-rgb), 1)
-    );
-    position: relative;
-    top: -24px;
-    margin-bottom: -24px;
-    width: calc(100% - 16px);
-  }
-
-  @media (max-width: 400px) {
-    .player-separator {
-      width: 100%;
-    }
-  }
-
-  .player-expand-button {
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
-    width: 48px;
-    height: 25px;
-    color: var(--primary);
-    position: relative;
-    top: -12px;
-  }
-
-  div.item-info {
-    display: flex;
-    flex-direction: row;
-    gap: 0.33rem;
-  }
-
-  span.item-name {
+  .mini-title,
+  .mini-sub {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-left: 0.2em;
+  }
+
+  .mini-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .mini-sub {
+    opacity: 0.6;
+    font-size: 0.8rem;
+  }
+
+  .mini-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--primary);
+  }
+
+  .mini-buttons span {
+    display: block;
+    cursor: pointer;
+  }
+
+  /* --- Полноэкранный Now Playing --- */
+  .now-playing {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1rem;
+    padding: 3.5rem 1.5rem 2rem;
+    background: color-mix(in srgb, var(--lg-bg, #000) 76%, transparent);
+    -webkit-backdrop-filter: blur(60px) saturate(180%);
+    backdrop-filter: blur(60px) saturate(180%);
+  }
+
+  .np-close {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--primary);
+    cursor: pointer;
+    opacity: 0.7;
+  }
+
+  .np-cover {
+    width: min(76vw, 38vh);
+    aspect-ratio: 1;
+    border-radius: var(--lg-radius-card, 16px);
+    background: var(--lg-orange, #ff9f0a);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  }
+
+  .np-meta {
+    text-align: center;
+    max-width: min(560px, 90vw);
+  }
+
+  .np-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .np-sub {
+    opacity: 0.6;
+    margin-top: 0.2rem;
+    cursor: pointer;
+  }
+
+  .np-block {
+    width: min(560px, 100%);
+  }
+
+  .player {
+    display: flex;
+    flex-flow: row;
+    align-items: center;
+  }
+
+  .progress {
+    flex-grow: 1;
+    margin: 0 1rem;
+  }
+
+  .play-time,
+  .total-time {
+    width: 3.4rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+    font-size: 0.85rem;
+  }
+
+  .play-time {
+    text-align: end;
+  }
+
+  .progress-bar input {
+    margin-bottom: 0;
   }
 
   .player-controls {
     color: var(--primary);
-    max-width: 380px;
+    max-width: 420px;
     margin-left: auto;
     margin-right: auto;
-    margin-bottom: 0.33rem;
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -1212,36 +1336,28 @@
     cursor: pointer;
   }
 
-  .progress-bar input {
-    margin-bottom: 0;
-  }
-
-
-  .progress {
-    flex-grow: 1;
-    margin-left: 1rem;
-    padding-top: 0.7 rem;
-  }
-
-  .total-time {
-    margin-left: 1rem;
-    width: 4.1rem;
-  }
-  .play-time {
-    width: 4.1rem;
-    text-align: end;
-  }
-  .player {
+  .extra-controls {
     display: flex;
-    flex-flow: row;
-    align-items: center;
-    height: 1.2rem;
-    margin-bottom: 0.33 rem;
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
+  .extra-control {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1em;
+  }
 
-  .info {
-    margin-top: 0em;
+  .slider-control {
+    flex-grow: 1;
+  }
+
+  .control-value {
+    width: 3rem;
+    text-align: end;
+    opacity: 0.7;
+    font-size: 0.85rem;
   }
 
   .blink {
@@ -1260,20 +1376,9 @@
     }
   }
 
-  @media (max-height: 400px) {
-    .info {
-      display: none;
-    }
-    .player-separator {
-      display: none;
-    }
-
-    .extra-controls {
-      display: none;
-    }
-
-    div.player {
-      margin-top: 1rem;
+  @media (max-height: 500px) {
+    .np-cover {
+      width: min(40vw, 28vh);
     }
   }
 </style>
