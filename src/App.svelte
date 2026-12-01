@@ -5,8 +5,6 @@
   import SearchIcon from "svelte-material-icons/Magnify.svelte";
   import CollectionsIcon from "svelte-material-icons/LibraryShelves.svelte";
   import CloseIcon from "svelte-material-icons/Close.svelte";
-  import SleepIcon from "svelte-material-icons/AlarmSnooze.svelte";
-  import SleepCancelIcon from "svelte-material-icons/AlarmOff.svelte";
   import { SvelteToast, toast } from "@zerodevx/svelte-toast";
 
   import {
@@ -20,7 +18,6 @@
     currentFolder,
     windowSize,
     playItem,
-    sleepTime,
     positionsApi,
     group,
     positionWsApi,
@@ -38,9 +35,6 @@
   import type { Cache, PrefetchRequest } from "./cache";
   import { APP_COMMIT, APP_VERSION, isDevelopment } from "./util/version";
   import ConfirmDialog from "./components/ConfirmDialog.svelte";
-  import { createAudioContext, loadAudioFile, playBuffer } from "./util/audio";
-  import { ShakeDetector } from "./util/movement";
-  import ConfigEditor from "./components/ConfigEditor.svelte";
   import { HistoryWrapper, parseHistoryFragment } from "./util/history";
   import { API_CACHE_NAME, SMALL_SCREEN_WIDTH_LIMIT } from "./types/constants";
   import Recent from "./components/Recent.svelte";
@@ -152,9 +146,6 @@
         break;
       case "clear-cache":
         clearCache().then(() => window.location.reload());
-        break;
-      case "show-preferences":
-        showComponent = "config";
         break;
       case "about":
         showAboutDialog();
@@ -329,61 +320,9 @@
     aboutDialog.toggleModal();
   }
 
-  // Sleep Timer Section
-
-  let sleepTimer: number | null = null;
   let player: Player;
-  let shakeDetector: ShakeDetector = null;
-  const clearShakeDetector = () => {
-    if (shakeDetector) {
-      shakeDetector.finish();
-      shakeDetector = null;
-    }
-  };
 
-  async function startSleepTimer() {
-    const ac = createAudioContext();
-    const soundSleep = await loadAudioFile("static/will_sleep_soon.mp3", ac);
-    const soundExtended = await loadAudioFile("static/extended.mp3", ac);
-
-    sleepTimer = window.setInterval(() => {
-      const nextTime = $sleepTime - 1;
-
-      if (nextTime === 1) {
-        playBuffer(soundSleep, ac);
-        shakeDetector = new ShakeDetector((how) => {
-          $sleepTime += $config.sleepTimerExtend;
-          playBuffer(soundExtended, ac);
-          clearShakeDetector();
-        });
-      } else if (nextTime === 0) {
-        player?.pause();
-      }
-      $sleepTime = nextTime;
-    }, 60000);
-  }
-
-  sleepTime.subscribe((time) => {
-    if (time == 0) {
-      stopSleepTimer();
-    }
-    if (time > 1 && shakeDetector != null) {
-      clearShakeDetector();
-    }
-
-    if (sleepTimer === null && time > 0) {
-      startSleepTimer();
-    }
-  });
-
-  function stopSleepTimer() {
-    window.clearInterval(sleepTimer);
-    clearShakeDetector();
-    $sleepTime = 0;
-    sleepTimer = null;
-  }
-
-  let showComponent: "browser" | "config" | "recent" | "import" = "browser";
+  let showComponent: "browser" | "recent" | "import" = "browser";
 
   selectedCollection.subscribe((_col) => {
     showComponent = "browser";
@@ -479,51 +418,13 @@
                 on:click={toggleSearch}><SearchIcon size="1.5rem" /></span
               >
             {/if}
-            {#if (!showCollectionSelect && !showSearch) || !smallScreen}
-              {#if $sleepTime > 0}
-                <!-- svelte-ignore a11y-click-events-have-key-events -->
-                <span
-                  role="button"
-                  tabindex="0"
-                  aria-label="Stop sleep timer"
-                  on:click={() => {
-                    $sleepTime = 0;
-                  }}
-                  class="with-text button-like"
-                >
-                  <SleepCancelIcon size="1.5rem" />
-                  <span>{$sleepTime}</span>
-                </span>
-              {:else}
-                <!-- svelte-ignore a11y-click-events-have-key-events -->
-                <span
-                  role="button"
-                  tabindex="0"
-                  class="button-like"
-                  aria-label="Start sleep timer"
-                  on:click={() => {
-                    $sleepTime = $config.sleepTimerPeriod;
-                  }}
-                >
-                  <SleepIcon size="1.5rem" />
-                </span>
-              {/if}
-            {/if}
             <Menu on:menu={actOnMenu} />
           </li>
         </ul>
       </nav>
     </div>
 
-    {#if showComponent == "config"}
-      <div class="browser">
-        <ConfigEditor
-          on:finished={() => {
-            showComponent = "browser";
-          }}
-        />
-      </div>
-    {:else if showComponent == "recent"}
+    {#if showComponent == "recent"}
       <div class="browser">
         <Recent on:close={() => (showComponent = "browser")} />
       </div>

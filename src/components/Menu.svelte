@@ -124,13 +124,6 @@
                 </ul>
               </details>
             </li>
-            <li>
-              <a
-                href="#"
-                data-menu="show-preferences"
-                on:click|preventDefault={menuClick}>Preferences</a
-              >
-            </li>
             {#if cache}
               <li>
                 <a

@@ -6,8 +6,6 @@ export const defaultConfig: AppConfig = {
   cacheAheadDelay: 15,
   transcodingTolerance: 0.15,
   positionReportingPeriod: 10,
-  sleepTimerPeriod: 30,
-  sleepTimerExtend: 15,
   jumpBackTime: 15,
   jumpForwardTime: 10,
   transcodingJumpLimit: 5 * 60,

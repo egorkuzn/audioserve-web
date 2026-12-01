@@ -944,10 +944,9 @@
   </div>
   <div class="cover-thumb" aria-hidden="true"></div>
   <!-- svelte-ignore a11y-click-events-have-key-events -->
+  <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div
     class="mini-meta"
-    role="button"
-    tabindex="0"
     aria-label="Открыть полный плеер"
     on:click={() => (nowPlaying = true)}
   >
