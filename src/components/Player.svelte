@@ -13,10 +13,6 @@
     PrefetchRequest,
   } from "../cache";
   import { EventType } from "../cache";
-  import TranscodedIcon from "svelte-material-icons/ArrowCollapseVertical.svelte";
-  import CachedIcon from "svelte-material-icons/Cached.svelte";
-  import AudioIcon from "svelte-material-icons/SineWave.svelte";
-  import FolderIcon from "svelte-material-icons/FolderOutline.svelte";
   import PlayIcon from "svelte-material-icons/Play.svelte";
   import PauseIcon from "svelte-material-icons/Pause.svelte";
   import PreviousIcon from "svelte-material-icons/SkipPrevious.svelte";
@@ -27,7 +23,6 @@
   import VolumeIcon from "svelte-material-icons/VolumeHigh.svelte";
   import ExpandIcon from "svelte-material-icons/ChevronUp.svelte";
   import CollapsIcon from "svelte-material-icons/ChevronDown.svelte";
-  import SleepIcon from "svelte-material-icons/AlarmSnooze.svelte";
 
   import {
     config,
@@ -49,9 +44,7 @@
   import { getLocationPath, saveConfig } from "../util/browser";
   import { calculateAutorewind } from "../util/play";
   import { SMALL_SCREEN_WIDTH_LIMIT } from "../types/constants";
-  import TimerControl from "./TimerControl.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
-  import PlayerNavigationDialog from "./PlayerNavigationDialog.svelte";
   import { PositionExtraApi } from "../client-position/extra-api";
   import type { Position } from "../client";
 
@@ -85,13 +78,6 @@
 
   let expanded = $config.expandedPlayerTray;
 
-  let previousTime: number; // sum of time of previous items
-  let totalFolderTime: number;
-  $: formattedTotalFolderTime = formatTime(totalFolderTime);
-  $: displayFolderTime = $config.showFolderRemainingTime
-    ? formatTime(totalFolderTime - folderTime)
-    : formattedTotalFolderTime;
-
   let duration: number;
   let expectedDuration: number;
   // TODO: This is WA, as ADTS with aac does not provide correct duration when cached.
@@ -121,11 +107,6 @@
       );
     }
   }
-
-  $: folderTime =
-    (isFinite(previousTime) ? previousTime : 0) +
-    (isFinite(currentTime) ? currentTime : 0);
-  $: formattedFolderTime = formatTime(folderTime);
 
   let paused: boolean;
   $: {
@@ -393,19 +374,6 @@
     };
   }
 
-  function jumpToFile(jumpEvent) {
-    const { selectedItemIndex, selectedTime } = jumpEvent.detail;
-    const item = new PlayItem({
-      file: $playList.files[selectedItemIndex],
-      position: selectedItemIndex,
-      startPlay: !paused,
-      time: selectedTime,
-    });
-    $playItem = item;
-  }
-
-  $: folderSize = $playList?.files.length || 0;
-
   function reportPosition(force?: boolean) {
     if ((paused && !force) || isNaN(currentTime)) return;
     const fullPath = `/${collection}/${filePath}`;
@@ -455,10 +423,6 @@
       mime = item.mime;
       folder = $playList.folder;
       collection = $playList.collection;
-      previousTime = $playList.files
-        .slice(0, item.position)
-        .reduce((acc, af) => acc + af.meta.duration, 0);
-      totalFolderTime = $playList.totalTime;
 
       if (item.startPlay) {
         await safePlayPlayer(true);
@@ -957,15 +921,7 @@
     player?.removeEventListener("pause", onPlayPaused);
   });
 
-  let navigationDialog: PlayerNavigationDialog;
   let newerPositionDialog: ConfirmDialog;
-  let totalProgressBar: HTMLProgressElement;
-  function openNavigationDialog(evt: MouseEvent) {
-    const clickX = Math.max(evt.offsetX, 0);
-    const clickPosition = clickX / totalProgressBar.clientWidth;
-    const clickTime = clickPosition * totalFolderTime;
-    navigationDialog.open(clickTime);
-  }
 </script>
 
 <div class="player-separator">
@@ -990,11 +946,6 @@
 
 {#if expanded}
   <div class="extra-controls">
-    <div class="timer-control slider-control extra-control">
-      <span><SleepIcon size={fileIconSize} /></span>
-      <TimerControl iconSize={fileIconSize} />
-    </div>
-
     <div class="volume-control slider-control extra-control">
       <span><VolumeIcon size={fileIconSize} /></span>
       <input
@@ -1036,90 +987,7 @@
   {/if}
   <div class="player-inner">
     <div class="info">
-      <div class="item-info" id="folder-info">
-        <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <label for="folder-name" class="clickable" on:click={navigateToFolder}
-          ><FolderIcon size={fileIconSize} /></label
-        >
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <span
-          role="link"
-          tabindex="0"
-          aria-label="Navigate to currently playing folder"
-          id="folder-name"
-          class="item-name link-like"
-          dir="rtl"
-          on:click={navigateToFolder}>{folder}</span
-        >
-      </div>
-      <div id="total-progress">
-        <div class="play-time" aria-label="Current time in whole folder">
-          {formattedFolderTime}
-        </div>
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <!-- svelte-ignore a11y-no-static-element-interactions -->
-        <div
-          class="progress total"
-          on:click={openNavigationDialog}
-          title="Click to open navigation dialog"
-        >
-          <progress
-            bind:this={totalProgressBar}
-            aria-label="Total folder playback progress"
-            aria-valuetext={`${formattedFolderTime} of ${formattedTotalFolderTime}`}
-            value={folderTime}
-            max={totalFolderTime}
-          />
-        </div>
-        <!-- svelte-ignore a11y-no-static-element-interactions -->
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <div
-          class="total-time clickable"
-          title="Click to switch between total and remaining time"
-          on:click={() => {
-            $config.showFolderRemainingTime = !$config.showFolderRemainingTime;
-            saveConfig($config);
-          }}
-          aria-label={$config.showFolderRemainingTime
-            ? "Remaining time in the folder"
-            : "Total playback time of whole folder"}
-        >
-          {displayFolderTime}
-        </div>
-      </div>
       <div class="item-info" id="file-info">
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-        <label
-          for="file-name"
-          class="clickable"
-          on:click={locateFile}
-          title={cached
-            ? "Playing cached file"
-            : transcoded
-              ? "Playing transcoded file"
-              : "Playing streamed file"}
-        >
-          {#if cached}
-            <CachedIcon size={fileIconSize} />
-          {:else if transcoded}
-            <TranscodedIcon size={fileIconSize} />
-          {:else}
-            <AudioIcon size={fileIconSize} />
-          {/if}
-        </label>
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
-        <!-- svelte-ignore a11y-no-static-element-interactions -->
-        <span
-          class="label clickable"
-          on:click={locateFile}
-          aria-label="Position of currently playing file in folder"
-        >
-          (<span>{folderSize ? folderPosition + 1 : 0}</span>/<span
-            >{folderSize}</span
-          >)
-        </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
           role="link"
@@ -1239,11 +1107,6 @@
     </div>
   </div>
 </div>
-<PlayerNavigationDialog
-  bind:this={navigationDialog}
-  maxTime={totalFolderTime}
-  on:jump={jumpToFile}
-/>
 <ConfirmDialog id="newer-position-dialog" bind:this={newerPositionDialog}>
   <svelte:fragment slot="header">Newer Playback Position</svelte:fragment>
   <svelte:fragment slot="body">
@@ -1334,10 +1197,6 @@
     margin-left: 0.2em;
   }
 
-  .label {
-    font-weight: bold;
-  }
-
   .player-controls {
     color: var(--primary);
     max-width: 380px;
@@ -1354,22 +1213,10 @@
     cursor: pointer;
   }
 
-  #total-progress {
-    display: flex;
-    flex-flow: row;
-    align-items: center;
-  }
-  progress {
-    height: 3px;
-    margin-top: 0.5rem;
-  }
   .progress-bar input {
     margin-bottom: 0;
   }
 
-  .clickable {
-    cursor: pointer;
-  }
 
   .progress {
     flex-grow: 1;
@@ -1377,9 +1224,6 @@
     padding-top: 0.7 rem;
   }
 
-  .progress.total {
-    padding-top: 0;
-  }
   .total-time {
     margin-left: 1rem;
     width: 4.1rem;
@@ -1396,10 +1240,7 @@
     margin-bottom: 0.33 rem;
   }
 
-  label {
-    display: inline;
-    font-weight: bold;
-  }
+
   .info {
     margin-top: 0em;
   }

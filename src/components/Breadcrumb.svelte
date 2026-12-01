@@ -75,7 +75,6 @@
   }
   .breadcrumb {
     padding: 0.5rem;
-    background-color: var(--secondary-focus);
     margin-bottom: 1.5rem;
   }
   .breadcrumb a {

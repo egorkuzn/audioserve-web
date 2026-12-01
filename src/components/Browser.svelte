@@ -3,7 +3,6 @@
   import type { Unsubscriber } from "svelte/store";
   import { EventType } from "../cache";
   import type { Cache, CacheEvent } from "../cache";
-  import ContinuePlay from "svelte-material-icons/PlayCircleOutline.svelte";
   import SortNameIcon from "svelte-material-icons/SortAlphabeticalAscending.svelte";
   import SortTimeIcon from "svelte-material-icons/SortClockAscendingOutline.svelte";
   import DownloadFolderIcon from "svelte-material-icons/BriefcaseDownloadOutline.svelte";
@@ -12,7 +11,6 @@
 
   import type {
     AudioFile,
-    PositionShort,
     ResponseError,
     Subfolder,
   } from "../client";
@@ -35,7 +33,6 @@
   import {
     nonEmpty,
     sorted,
-    splitExtInName,
     splitPath,
     splitUrl,
   } from "../util";
@@ -86,8 +83,6 @@
   let searchQuery: string | undefined;
   let folderTime: number;
   let folderTags: object = null;
-  let sharedPosition: PositionShort | null;
-  let sharePositionDisplayName: string;
 
   let descriptionPath: string;
   let coverPath: string;
@@ -123,7 +118,6 @@
       searchQuery = query;
 
       // Other properties are not relevant and should be reset
-      sharedPosition = undefined;
       folderPath = undefined;
       isCollapsed = false;
       folderTime = undefined;
@@ -167,15 +161,6 @@
           : audioFolder.files!;
       subfolders = sortSubfolders(audioFolder.subfolders!);
       localStorage.setItem(StorageKeys.LAST_FOLDER, folder);
-      sharedPosition = audioFolder.position;
-      sharePositionDisplayName = null;
-      if (sharedPosition) {
-        files.forEach((f) => {
-          if (f.path === sharedPosition.path) {
-            sharePositionDisplayName = splitExtInName(f).baseName;
-          }
-        });
-      }
 
       folderTime = audioFolder.totalTime;
       folderTags = audioFolder.tags;
@@ -243,13 +228,6 @@
     return () => {
       $currentFolder = { value: folder, type: FolderType.REGULAR };
     };
-  }
-
-  function playSharedPosition() {
-    const idx = files.findIndex((f) => f.path === sharedPosition.path);
-    if (idx >= 0) {
-      startPlaying(idx, true, sharedPosition.position);
-    }
   }
 
   function startPlaying(position: number, startPlay = true, time?: number) {
@@ -479,18 +457,6 @@
   </div>
   {#if $currentFolder && $currentFolder.type === FolderType.REGULAR}
     <div class="browser-sidebar">
-      {#if sharedPosition && sharePositionDisplayName}
-        <div class="last-position" id="last-remote-position">
-          <button
-            on:click={playSharedPosition}
-            aria-label="Continue on last position in this folder"
-            ><ContinuePlay size="2rem" />
-            {sharePositionDisplayName} at {formatTime(
-              sharedPosition.position
-            )}</button
-          >
-        </div>
-      {/if}
       {#if coverPath || descriptionPath || nonEmpty(folderTags)}
         <details bind:open={infoOpen} role="complementary">
           <summary>Info</summary>
@@ -539,9 +505,6 @@
   }
   .summary-icons {
     color: var(--primary);
-  }
-  .browser-sidebar button {
-    overflow: hidden;
   }
   #browser {
     display: flex;
