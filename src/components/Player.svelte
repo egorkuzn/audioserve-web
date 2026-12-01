@@ -169,7 +169,7 @@
       const source = analyserCtx.createMediaElementSource(player);
       analyser = analyserCtx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.75;
+      analyser.smoothingTimeConstant = 0.7;
       source.connect(analyser);
       analyser.connect(analyserCtx.destination);
       freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -206,9 +206,11 @@
         for (let i = from; i < to; i++) sum += freqData[i];
         return sum / ((to - from) * 255);
       };
-      targetBass = avg(1, Math.floor(n * 0.12));
-      targetMid = avg(Math.floor(n * 0.12), Math.floor(n * 0.5));
-      targetTreble = avg(Math.floor(n * 0.5), n);
+      // Усиление с мягкой компрессией: тихая музыка тоже заметно «дышит»
+      const boost = (v: number) => Math.min(1, Math.pow(v * 1.9, 0.8));
+      targetBass = boost(avg(1, Math.floor(n * 0.12)));
+      targetMid = boost(avg(Math.floor(n * 0.12), Math.floor(n * 0.5)));
+      targetTreble = boost(avg(Math.floor(n * 0.5), n));
     }
 
     const k = paused ? 0.1 : 0.35; // на паузе фон плавно затухает
@@ -216,11 +218,16 @@
     bgLevels.mid += (targetMid - bgLevels.mid) * k;
     bgLevels.treble += (targetTreble - bgLevels.treble) * k;
 
+    const level = Math.min(
+      1,
+      bgLevels.bass * 0.5 + bgLevels.mid * 0.35 + bgLevels.treble * 0.3,
+    );
     const rootStyle = document.documentElement.style;
     rootStyle.setProperty("--bg-bass", bgLevels.bass.toFixed(3));
     rootStyle.setProperty("--bg-mid", bgLevels.mid.toFixed(3));
     rootStyle.setProperty("--bg-treble", bgLevels.treble.toFixed(3));
-    rootStyle.setProperty("--bg-hue", (250 + bgLevels.mid * 80).toFixed(1));
+    rootStyle.setProperty("--bg-level", level.toFixed(3));
+    rootStyle.setProperty("--bg-hue", (262 + bgLevels.mid * 38).toFixed(1));
 
     const settled =
       paused &&
@@ -229,6 +236,7 @@
       rootStyle.setProperty("--bg-bass", "0");
       rootStyle.setProperty("--bg-mid", "0");
       rootStyle.setProperty("--bg-treble", "0");
+      rootStyle.setProperty("--bg-level", "0");
     } else {
       bgRafId = requestAnimationFrame(bgLoop);
     }
