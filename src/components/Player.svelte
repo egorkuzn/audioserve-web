@@ -919,6 +919,17 @@
   });
 
   let newerPositionDialog: ConfirmDialog;
+
+  // Оверлей Now Playing выносим в <body>: у панели-пилюли есть
+  // backdrop-filter, а такой предок ломает position: fixed у потомков
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.parentNode?.removeChild(node);
+      },
+    };
+  }
 </script>
 
 <div class="mini-player">
@@ -987,7 +998,7 @@
 />
 
 {#if nowPlaying}
-  <div class="now-playing" role="dialog" aria-modal="true" aria-label="Сейчас играет">
+  <div class="now-playing" use:portal role="dialog" aria-modal="true" aria-label="Сейчас играет">
     <!-- svelte-ignore a11y-click-events-have-key-events -->
     <span
       class="np-close button-like"
