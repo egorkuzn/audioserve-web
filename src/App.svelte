@@ -187,11 +187,21 @@
     ]).catch((e) => console.error("Error clearing cache " + e));
   }
 
-  function logout() {
+  async function logout() {
+    // Cookie HttpOnly: гасит только серверный /logout.
+    try {
+      await fetch(`${$apiConfig.basePath}/logout`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
+    } catch (e) {
+      console.error("Server logout failed", e);
+    }
     $isAuthenticated = false;
     $playItem = null;
     deleteCookie();
-    clearCache();
+    await clearCache();
+    window.location.reload();
   }
 
   function downloadCurrentFolder() {

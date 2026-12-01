@@ -92,7 +92,7 @@
             {/if}
             <li>
               <a href="#" data-menu="logout" on:click|preventDefault={menuClick}
-                >Logout</a
+                >Выйти</a
               >
             </li>
             <li>
