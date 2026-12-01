@@ -395,6 +395,8 @@ ul.items-list li:active {
 
 /* Шапка-навбар: стеклянная панель */
 .nav-bar {
+  position: relative;
+  z-index: 100;
   height: auto;
   min-height: 2.3rem;
   border-radius: var(--lg-radius-card);
@@ -449,6 +451,32 @@ nav .icons .dropdown {
   overflow: hidden;
 }
 
+/* Пункты меню — цвет метки (не ссылочный синий), hover — заливка */
+.dropdown .dropdown-content a,
+.dropdown .dropdown-content summary {
+  display: block;
+  color: var(--lg-label) !important;
+  padding: 8px 16px !important;
+  margin: 0 6px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.dropdown .dropdown-content a:hover,
+.dropdown .dropdown-content summary:hover {
+  background-color: var(--lg-fill-3) !important;
+  color: var(--lg-label) !important;
+}
+
+/* Destructive — «Выйти» */
+.dropdown .dropdown-content a[data-menu="logout"] {
+  color: var(--lg-destructive) !important;
+}
+
+.dropdown .dropdown-content a[data-menu="logout"]:hover {
+  background-color: rgba(255, 69, 58, 0.12) !important;
+}
+
 /* Диалоги — стеклянные листы */
 dialog article {
   border-radius: var(--lg-radius-sheet) !important;
@@ -460,19 +488,20 @@ dialog article {
 
 /* Плеер — плавающая стеклянная панель (обёртка в App.svelte) */
 [role="region"][aria-label="Player"] {
+  flex-shrink: 0 !important;
   border-radius: var(--lg-radius-player);
   background-color: var(--lg-glass-bg-solid);
   box-shadow:
     var(--lg-glass-shadow),
     inset 0 0 0 0.5px var(--lg-separator);
-  padding: 0.5rem 0.75rem;
+  padding: 0.25rem 0.75rem;
   margin-top: 0.5rem;
-  overflow: hidden;
 }
 
-/* Градиентный сепаратор плеера не нужен поверх стекла */
+/* Сепаратор-градиент над плеером не нужен поверх стекла,
+   но блок держит кнопку сворачивания — гасим только фон */
 .player-separator {
-  display: none !important;
+  background-image: none !important;
 }
 
 /* backdrop-filter — только там, где поддерживается */

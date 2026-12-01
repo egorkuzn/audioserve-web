@@ -6,7 +6,7 @@
   export let textColor = "white";
   export let size = "64px";
   export let visible = true;
-  let borderRadius = "0";
+  let borderRadius = "22%";
 
   let image: HTMLImageElement;
 
