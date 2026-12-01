@@ -488,30 +488,36 @@ dialog article {
 }
 
 /* ---------- Аудио-реактивный фон ---------- */
-/* Три радиальных «пятна» пульсируют по уровню баса / середины / верхов,
-   оттенок дрейфует со средними частотами. Переменные --bg-bass/mid/treble/hue
+/* Три крупных «авроральных» пятна (фиолетовый бас / циановая середина /
+   розовые верха) пульсируют по спектру и слегка смещаются; общий
+   linear-подтон дышит громкостью. Переменные --bg-bass/mid/treble/level/hue
    выставляет Player.svelte через AnalyserNode. */
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: -15%;
   z-index: -1;
   pointer-events: none;
   background:
     radial-gradient(
-      ellipse 60% 50% at 18% 88%,
-      hsla(var(--bg-hue, 260), 85%, 60%, calc(var(--bg-bass, 0) * 0.35)),
-      transparent 70%
+      ellipse 90% 80% at calc(12% + var(--bg-bass, 0) * 12%) 92%,
+      hsla(var(--bg-hue, 262), 92%, 58%, calc(var(--bg-bass, 0) * 0.5)),
+      transparent 62%
     ),
     radial-gradient(
-      ellipse 55% 45% at 85% 15%,
-      hsla(calc(var(--bg-hue, 260) + 60), 80%, 62%, calc(var(--bg-mid, 0) * 0.3)),
-      transparent 70%
+      ellipse 85% 75% at calc(90% - var(--bg-mid, 0) * 10%) 8%,
+      hsla(calc(var(--bg-hue, 262) - 72), 88%, 52%, calc(var(--bg-mid, 0) * 0.42)),
+      transparent 62%
     ),
     radial-gradient(
-      ellipse 50% 45% at 55% 50%,
-      hsla(calc(var(--bg-hue, 260) + 170), 85%, 68%, calc(var(--bg-treble, 0) * 0.22)),
-      transparent 70%
+      ellipse 80% 75% at 50% calc(48% + var(--bg-treble, 0) * 14%),
+      hsla(calc(var(--bg-hue, 262) + 92), 92%, 64%, calc(var(--bg-treble, 0) * 0.34)),
+      transparent 62%
+    ),
+    linear-gradient(
+      135deg,
+      hsla(var(--bg-hue, 262), 85%, 60%, calc(var(--bg-level, 0) * 0.14)),
+      hsla(calc(var(--bg-hue, 262) + 100), 85%, 62%, calc(var(--bg-level, 0) * 0.14))
     );
 }
 
