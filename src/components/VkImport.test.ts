@@ -68,4 +68,69 @@ describe("VkImport", () => {
       target.remove();
     }
   });
+
+  it("показывает результаты поиска и отправляет выбранные треки одним пакетом", async () => {
+    let importBody: { urls?: string[]; url?: string } | null = null;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/v1/vk/search") {
+        return jsonResponse({
+          tracks: [
+            { source_id: "vk:-1_2", artist: "Кино", title: "Первый", album: "Альбом", url: "https://vk.ru/audio-1_2" },
+            { source_id: "vk:-3_4", artist: "Кино", title: "Второй", url: "https://vk.ru/audio-3_4" },
+          ],
+        });
+      }
+      if (url === "/api/v1/import") {
+        importBody = JSON.parse(String(init?.body));
+        return jsonResponse({ job_id: "job-2" }, 202);
+      }
+      return jsonResponse({
+        ...baseJob,
+        job_id: "job-2",
+        status: "done",
+        total: 2,
+        done: 2,
+        tracks: [
+          { title: "Первый", duplicate: false },
+          { title: "Второй", duplicate: false },
+        ],
+      });
+    });
+
+    const target = document.createElement("div");
+    document.body.append(target);
+    const component = new VkImport({ target });
+
+    try {
+      const input = target.querySelector<HTMLInputElement>("#vk-url")!;
+      input.value = "https://m.vk.ru/audio?section=general&q=%D0%9A%D0%B8%D0%BD%D0%BE";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await tick();
+      target.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+      await vi.waitFor(() => expect(target.querySelectorAll(".result")).toHaveLength(2));
+      expect(importBody).toBeNull();
+      expect(target.querySelector<HTMLButtonElement>(".results > button")!.disabled).toBe(true);
+
+      const selectAll = Array.from(target.querySelectorAll<HTMLButtonElement>("button")).find(
+        (button) => button.textContent?.trim() === "Выбрать все",
+      )!;
+      selectAll.click();
+      await tick();
+      const download = target.querySelector<HTMLButtonElement>(".results > button")!;
+      expect(download.textContent).toContain("(2)");
+      expect(download.disabled).toBe(false);
+      download.click();
+
+      await vi.waitFor(() => expect(target.querySelector(".job strong")?.textContent).toBe("Готово"));
+      expect(importBody).toEqual({
+        urls: ["https://vk.ru/audio-1_2", "https://vk.ru/audio-3_4"],
+      });
+      expect(target.querySelectorAll(".job li")).toHaveLength(2);
+    } finally {
+      component.$destroy();
+      target.remove();
+    }
+  });
 });

@@ -10,6 +10,14 @@
     tracks: Array<{ title: string; path?: string; duplicate: boolean; error?: string }>;
   };
 
+  type SearchTrack = {
+    source_id: string;
+    artist: string;
+    title: string;
+    album?: string;
+    url: string;
+  };
+
   const dispatch = createEventDispatcher();
   const statusNames: Record<string, string> = {
     queued: "В очереди",
@@ -23,14 +31,59 @@
 
   let url = "";
   let job: ImportJob | null = null;
+  let candidates: SearchTrack[] = [];
+  let selected: string[] = [];
+  let searchPerformed = false;
   let error = "";
   let isSubmitting = false;
   let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
   $: isActive = job && !["done", "error"].includes(job.status);
+  $: searchMode = isSearchLink(url);
 
   async function startImport() {
-    if (!url.trim() || isSubmitting || isActive) return;
+    const raw = url.trim();
+    if (!raw || isSubmitting || isActive) return;
+    if (isSearchLink(raw)) {
+      await previewSearch(raw);
+    } else {
+      await createImport([raw]);
+    }
+  }
+
+  async function previewSearch(raw: string) {
+    error = "";
+    job = null;
+    candidates = [];
+    selected = [];
+    searchPerformed = false;
+    isSubmitting = true;
+    stopPolling();
+    try {
+      const response = await fetch("/api/v1/vk/search", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: raw }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const result: { tracks: SearchTrack[] } = await response.json();
+      candidates = result.tracks;
+      searchPerformed = true;
+    } catch (e) {
+      error = readableError(e, "поиск");
+    } finally {
+      isSubmitting = false;
+    }
+  }
+
+  async function startSelected() {
+    const urls = candidates.filter((track) => selected.includes(track.source_id)).map((track) => track.url);
+    if (!urls.length || isSubmitting || isActive) return;
+    await createImport(urls);
+  }
+
+  async function createImport(urls: string[]) {
     error = "";
     job = null;
     isSubmitting = true;
@@ -40,7 +93,7 @@
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim() }),
+        body: JSON.stringify(urls.length === 1 ? { url: urls[0] } : { urls }),
       });
       if (!response.ok) throw new Error(await response.text());
       const created = await response.json();
@@ -66,15 +119,37 @@
         pollTimer = setTimeout(() => pollJob(jobId), 1500);
       } else if (nextJob.status === "done") {
         url = "";
+        candidates = [];
+        selected = [];
+        searchPerformed = false;
       }
     } catch (e) {
       error = readableError(e);
     }
   }
 
-  function readableError(e: unknown) {
+  function isSearchLink(raw: string) {
+    try {
+      const parsed = new URL(raw.trim());
+      const host = parsed.hostname.toLowerCase();
+      const isVkHost = ["vk.com", "vk.ru"].some((domain) => host === domain || host.endsWith(`.${domain}`));
+      return parsed.protocol === "https:" && isVkHost && parsed.pathname === "/audio" && parsed.searchParams.has("q");
+    } catch {
+      return false;
+    }
+  }
+
+  function handleInput() {
+    candidates = [];
+    selected = [];
+    searchPerformed = false;
+    job = null;
+    error = "";
+  }
+
+  function readableError(e: unknown, action = "импорт") {
     const message = e instanceof Error ? e.message : String(e);
-    return `Не удалось выполнить импорт: ${message}. Если требуется новая VK-сессия, обновите cookies на сервере.`;
+    return `Не удалось выполнить ${action}: ${message}. Если требуется новая VK-сессия, обновите cookies на сервере.`;
   }
 
   function stopPolling() {
@@ -92,7 +167,7 @@
   </div>
 
   <form on:submit|preventDefault={startImport}>
-    <label for="vk-url">Ссылка на трек или плейлист</label>
+    <label for="vk-url">Ссылка на трек, плейлист или поиск</label>
     <input
       id="vk-url"
       type="url"
@@ -103,11 +178,46 @@
       required
       disabled={isSubmitting || isActive}
       bind:value={url}
+      on:input={handleInput}
     />
     <button type="submit" disabled={isSubmitting || isActive}>
-      {isSubmitting ? "Создание задания…" : isActive ? "Импорт выполняется…" : "Скачать в библиотеку"}
+      {isSubmitting
+        ? searchMode ? "Поиск треков…" : "Создание задания…"
+        : isActive
+          ? "Импорт выполняется…"
+          : searchMode ? "Найти треки" : "Скачать в библиотеку"}
     </button>
   </form>
+
+  {#if candidates.length}
+    <fieldset class="results" disabled={isSubmitting || isActive}>
+      <legend>Найдено треков: {candidates.length}. Выберите нужные:</legend>
+      <div class="selection-actions">
+        <button type="button" class="outline secondary" on:click={() => (selected = candidates.map((track) => track.source_id))}>
+          Выбрать все
+        </button>
+        <button type="button" class="outline secondary" disabled={!selected.length} on:click={() => (selected = [])}>
+          Снять выбор
+        </button>
+      </div>
+      <div class="result-list">
+        {#each candidates as track}
+          <label class="result">
+            <input type="checkbox" bind:group={selected} value={track.source_id} />
+            <span>
+              <strong>{track.title}</strong>
+              <small>{track.artist}{track.album ? ` · ${track.album}` : ""}</small>
+            </span>
+          </label>
+        {/each}
+      </div>
+      <button type="button" disabled={!selected.length} on:click={startSelected}>
+        Скачать выбранные ({selected.length})
+      </button>
+    </fieldset>
+  {:else if searchPerformed && !isSubmitting}
+    <p>Доступные для скачивания треки не найдены.</p>
+  {/if}
 
   {#if job}
     <div class="job" aria-live="polite">
@@ -149,6 +259,47 @@
   }
   .heading button {
     width: auto;
+  }
+  .results {
+    margin-top: 1.5rem;
+    padding: 1rem 0;
+    border: 0;
+  }
+  .selection-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .selection-actions button {
+    width: auto;
+    margin: 0;
+  }
+  .result-list {
+    max-height: 55vh;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+  }
+  .result {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--muted-border-color);
+    cursor: pointer;
+  }
+  .result input {
+    flex: 0 0 auto;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.25rem;
+  }
+  .result span,
+  .result small {
+    display: block;
+  }
+  .result small {
+    margin-top: 0.25rem;
   }
   .job {
     margin-top: 1.5rem;
