@@ -86,6 +86,7 @@
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
 <li
   bind:this={elem}
+  class:active={isPlaying}
   on:click={() => {
     if (!$config.enableSlideInBrowser) {
       playFunction(position, true, 0);
@@ -122,11 +123,10 @@
   <div
     class="item"
     draggable="false"
-    class:active={isPlaying}
     style:transform={`translateX(${1.15 * slideActionIconSize * $slidePct}rem)`}
   >
-    {#if isPlaying}<div aria-label="Now playing">
-        <SfIcon name="play.fill" size="2rem" />
+    {#if isPlaying}<div class="now-playing-indicator" aria-label="Сейчас играет">
+        <SfIcon name="play.fill" size="1.25rem" />
       </div>{/if}
     <div class="info">
       <h4 class="file-name">
@@ -137,21 +137,34 @@
       {/if}
       <div class="meta">
         <span class="time">{formattedDuration}</span>
-        <span class="bitrate">{file.meta?.bitrate}kbps</span>
-        {#if extension}<span class="extension">{extension}</span>{/if}
+        <span class="bitrate">{file.meta?.bitrate} кбит/с</span>
+        {#if extension}<span class="extension">{extension.toUpperCase()}</span>{/if}
       </div>
     </div>
     <div class="icons">
       {#if file.cached}
-        <span aria-label="Cached"><SfIcon name="arrow.down.circle.fill" size="1.2em" /></span>
+        <span aria-label="Сохранено в кэше"><SfIcon name="arrow.down.circle.fill" size="1.2em" /></span>
       {/if}
     </div>
   </div>
 </li>
 
 <style>
+  li {
+    border-radius: 10px;
+  }
+
+  li.active {
+    background-color: var(--primary-focus);
+  }
+
   .title {
+    display: -webkit-box;
     margin-bottom: 0.1rem;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   .play-slide-action {
@@ -164,24 +177,41 @@
 
   .item {
     display: flex;
+    align-items: center;
+    min-width: 0;
+    background: transparent;
+  }
+
+  .now-playing-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+    color: var(--lg-accent, var(--primary));
   }
 
   .icons {
-    vertical-align: middle;
-    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    min-height: 44px;
+    margin-left: auto;
   }
 
   .info {
-    flex-grow: 1;
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
   }
 
-  .active {
-    background-color: var(--primary-focus);
-  }
-
   .meta {
+    display: flex;
+    overflow: hidden;
     font-size: 0.8rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
   }
 
   .meta span {
@@ -190,5 +220,16 @@
 
   .file-name {
     margin-bottom: 0.15rem;
+    font-size: 1.06rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .item-header {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 </style>

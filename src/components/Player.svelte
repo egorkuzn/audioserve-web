@@ -37,7 +37,11 @@
   import type { Position } from "../client";
 
   const fileIconSize = "1.5rem";
-  const controlSize = "48px";
+  const controlSize = "28px";
+  const previousNextSize = "32px";
+  const playControlSize = "64px";
+  const playbackRates = [0.75, 1, 1.25, 1.5, 2];
+  let showRemainingTime = true;
   const MEDIA_ERRORS = [
     "MEDIA_ERR_ABORTED",
     "MEDIA_ERR_NETWORK",
@@ -269,6 +273,18 @@
   };
 
   $: formattedCurrentTime = formatTime(progressValue);
+  $: formattedRemainingTime = `-${formatTime(Math.max((expectedDuration || 0) - progressValue, 0))}`;
+  $: progressFill = `${Math.min(100, Math.max(0, (progressValue / Math.max(expectedDuration || 0, 1)) * 100))}%`;
+  $: volumeFill = `${Math.min(100, Math.max(0, volume * 100))}%`;
+
+  function cyclePlaybackRate() {
+    const currentIndex = playbackRates.findIndex((rate) => Math.abs(rate - playbackRate) < 0.01);
+    playbackRate = playbackRates[(currentIndex + 1) % playbackRates.length];
+  }
+
+  function formatPlaybackRate(rate: number) {
+    return `${rate.toLocaleString("ru-RU")}×`;
+  }
 
   const lastPositionThrottler = new Throttler((_time: number) => {
     localStorage.setItem(StorageKeys.LAST_POSITION, currentTime.toString());
@@ -1027,30 +1043,36 @@
     </div>
 
     <div class="player np-block">
-      <div class="play-time" aria-label="Current time in file">
+      <div class="play-time" aria-label="Прошло времени">
         {formattedCurrentTime}
       </div>
       <div class="progress">
         <div class="progress-bar">
           <input
-            class="allow-global-keys"
+            class="allow-global-keys filled-range"
             type="range"
             id="playback-progress"
             min="0"
             max={expectedDuration}
             bind:value={progressValue}
+            style:--fill={progressFill}
             on:mousedown={handleProgressMouseDown}
             on:touchstart={handleProgressMouseDown}
-            aria-label="File Playback Time"
-            aria-valuetext={`${formattedCurrentTime} of ${formattedDuration}`}
+            aria-label="Позиция воспроизведения"
+            aria-valuetext={`${formattedCurrentTime} из ${formattedDuration}`}
             on:keydown={(evt) => evt.preventDefault()}
           />
           <CacheIndicator ranges={buffered} totalTime={expectedDuration} />
         </div>
       </div>
-      <div class="total-time" aria-label="Total time of current file">
-        {formattedDuration}
-      </div>
+      <button
+        type="button"
+        class="total-time"
+        aria-label={showRemainingTime ? "Показать общую длительность" : "Показать оставшееся время"}
+        on:click={() => (showRemainingTime = !showRemainingTime)}
+      >
+        {showRemainingTime ? formattedRemainingTime : formattedDuration}
+      </button>
     </div>
 
     <div class="controls-bar np-block">
@@ -1059,19 +1081,19 @@
         <span
           tabindex="0"
           role="button"
-          aria-label="Previous"
+          aria-label="Предыдущий трек"
           class="control-button button-like"
           on:click={playPrevious}
         >
-          <SfIcon name="backward.fill" size={controlSize} />
+          <SfIcon name="backward.fill" size={previousNextSize} />
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
           tabindex="0"
           role="button"
-          aria-label="Jump back"
+          aria-label="Назад на 15 секунд"
           class="control-button button-like"
-          title="You can also use Left Arrow key"
+          title="Можно также использовать клавишу со стрелкой влево"
           on:click={jumpTimeRelative(-$config.jumpBackTime)}
         >
           <SfIcon name="gobackward.15" size={controlSize} />
@@ -1080,38 +1102,38 @@
         <span
           tabindex="0"
           role="button"
-          aria-label={paused ? "Play" : "Pause"}
-          title="You can also use Space key"
-          class="control-button button-like"
+          aria-label={paused ? "Воспроизвести" : "Пауза"}
+          title="Можно также использовать пробел"
+          class="control-button button-like main-control"
           class:blink={preparingPlayback}
           on:click={playPause}
         >
           {#if paused}
-            <SfIcon name="play.fill" size={controlSize} />
+            <SfIcon name="play.fill" size={playControlSize} />
           {:else}
-            <SfIcon name="pause.fill" size={controlSize} />
+            <SfIcon name="pause.fill" size={playControlSize} />
           {/if}
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
           tabindex="0"
           role="button"
-          aria-label="Jump ahead"
+          aria-label="Вперёд на 15 секунд"
           class="control-button button-like"
-          title="You can also use Right Arrow key"
+          title="Можно также использовать клавишу со стрелкой вправо"
           on:click={jumpTimeRelative($config.jumpForwardTime)}
         >
-          <SfIcon name="goforward.10" size={controlSize} />
+          <SfIcon name="goforward.15" size={controlSize} />
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
           tabindex="0"
           role="button"
-          aria-label="Next"
+          aria-label="Следующий трек"
           class="control-button button-like"
           on:click={playNext}
         >
-          <SfIcon name="forward.fill" size={controlSize} />
+          <SfIcon name="forward.fill" size={previousNextSize} />
         </span>
       </div>
     </div>
@@ -1120,6 +1142,7 @@
       <div class="volume-control slider-control extra-control">
         <span><SfIcon name="speaker.wave.3.fill" size={fileIconSize} /></span>
         <input
+          class="filled-range"
           tabindex="0"
           type="range"
           name="volume"
@@ -1127,26 +1150,21 @@
           min="0"
           max="1"
           step="0.01"
-          aria-label="Volume"
+          aria-label="Громкость"
           bind:value={volume}
+          style:--fill={volumeFill}
         />
-        <span class="control-value">{volume.toFixed(2)}</span>
       </div>
 
-      <div class="speed-control slider-control extra-control">
+      <div class="speed-control extra-control">
         <span><SfIcon name="speedometer" size={fileIconSize} /></span>
-        <input
-          tabindex="0"
-          type="range"
-          name="playback-speed"
-          id="playback-speed"
-          min="0.5"
-          max="3"
-          step="0.1"
-          aria-label="Playback Speed"
-          bind:value={playbackRate}
-        />
-        <span class="control-value">{playbackRate.toFixed(1)}</span>
+        <span class="speed-label">Скорость</span>
+        <button
+          type="button"
+          class="speed-button"
+          aria-label="Изменить скорость воспроизведения"
+          on:click={cyclePlaybackRate}
+        >{formatPlaybackRate(playbackRate)}</button>
       </div>
     </div>
   </div>
@@ -1249,9 +1267,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1.1rem;
-    padding: 3.5rem 1.5rem 2rem;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 100dvh;
+    padding: calc(3.5rem + env(safe-area-inset-top)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--lg-bg, #000) 76%, transparent);
     -webkit-backdrop-filter: blur(60px) saturate(180%);
     backdrop-filter: blur(60px) saturate(180%);
@@ -1265,12 +1284,17 @@
     min-height: 44px;
   }
 
+  .main-control {
+    min-width: 72px;
+    min-height: 72px;
+  }
+
   .np-close {
     position: absolute;
-    top: 0.75rem;
+    top: calc(0.75rem + env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
-    color: var(--primary);
+    color: var(--lg-label, var(--primary));
     cursor: pointer;
     opacity: 0.7;
     display: inline-flex !important;
@@ -1281,27 +1305,35 @@
   }
 
   .np-cover {
-    width: min(76vw, 38vh);
+    width: min(72vw, 34vh);
     aspect-ratio: 1;
-    border-radius: var(--lg-radius-card, 16px);
+    border-radius: 10px;
     background: var(--lg-orange, #ff9f0a);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
   }
 
   .np-meta {
-    text-align: center;
+    width: 100%;
     max-width: min(560px, 90vw);
+    text-align: center;
   }
 
   .np-title {
+    overflow: hidden;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     cursor: pointer;
   }
 
   .np-sub {
-    opacity: 0.6;
-    margin-top: 0.2rem;
+    overflow: hidden;
+    margin-top: 0.3rem;
+    color: var(--lg-label-2, #8e8e93);
+    font-size: 1.06rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     cursor: pointer;
   }
 
@@ -1316,15 +1348,23 @@
   }
 
   .progress {
-    flex-grow: 1;
-    margin: 0 1rem;
+    flex: 1;
+    min-width: 0;
+    margin: 0 0.5rem;
   }
 
   .play-time,
   .total-time {
-    width: 3.4rem;
+    flex: 0 0 4rem;
+    width: 4rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--lg-label-2, #8e8e93);
+    box-shadow: none;
     font-variant-numeric: tabular-nums;
-    opacity: 0.7;
     font-size: 0.85rem;
   }
 
@@ -1332,18 +1372,63 @@
     text-align: end;
   }
 
-  .progress-bar input {
-    margin-bottom: 0;
+  .total-time {
+    text-align: start;
+  }
+
+  .filled-range {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .filled-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--lg-accent, var(--primary)) var(--fill), var(--lg-fill-3, rgba(118, 118, 128, 0.24)) var(--fill));
+  }
+
+  .filled-range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--lg-accent, var(--primary)) var(--fill), var(--lg-fill-3, rgba(118, 118, 128, 0.24)) var(--fill));
+  }
+
+  .filled-range::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -12px;
+    border: 0;
+    border-radius: 50%;
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--lg-label, #fff);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+
+  .filled-range::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--lg-label, #fff);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   }
 
   .player-controls {
-    color: var(--primary);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     max-width: 420px;
     margin-left: auto;
     margin-right: auto;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
+    color: var(--lg-label, var(--primary));
   }
 
   .player-controls span {
@@ -1368,11 +1453,22 @@
     flex-grow: 1;
   }
 
-  .control-value {
-    width: 3rem;
-    text-align: end;
-    opacity: 0.7;
-    font-size: 0.85rem;
+  .speed-label {
+    color: var(--lg-label-2, #8e8e93);
+  }
+
+  .speed-button {
+    width: auto;
+    min-width: 64px;
+    min-height: 44px;
+    margin: 0 0 0 auto;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--lg-fill-3, rgba(118, 118, 128, 0.16));
+    color: var(--lg-label, inherit);
+    box-shadow: none;
+    font-variant-numeric: tabular-nums;
   }
 
   .blink {

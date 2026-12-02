@@ -32,6 +32,13 @@
 
   $: transcoding = transcodingCodeToName($selectedTranscoding);
 
+  const transcodingLabels: Record<string, string> = {
+    None: "Оригинал",
+    Low: "Низкое",
+    Medium: "Среднее",
+    High: "Высокое",
+  };
+
   function updateTranscoding() {
     $selectedTranscoding = transcodingNameToCode(transcoding);
     localStorage.setItem(StorageKeys.TRANSCODING, $selectedTranscoding);
@@ -49,6 +56,16 @@
     }
   }
 
+  let themeLabel = "";
+
+  function toggleMenu() {
+    if (!menuVisible) {
+      // otherTheme возвращает цель переключения, поэтому показываем противоположное — текущую тему.
+      themeLabel = otherTheme() === "dark" ? "светлая" : "тёмная";
+    }
+    menuVisible = !menuVisible;
+  }
+
   function menuClick(evt) {
     menuVisible = false;
     // currentTarget: клик может попасть в иконку внутри ссылки
@@ -62,14 +79,18 @@
   <a
     href="#"
     class="menu-text"
-    on:click|preventDefault={() => (menuVisible = !menuVisible)}
+    on:click|preventDefault={toggleMenu}
     aria-label="Menu"
     aria-expanded={menuVisible}
     bind:this={menuButton}
     id="main-menu-button">Меню</a
   >
   {#if menuVisible}
+    <!-- svelte-ignore a11y-click-events-have-key-events -->
+    <!-- svelte-ignore a11y-no-static-element-interactions -->
+    <div class="menu-scrim" on:click={() => (menuVisible = false)}></div>
     <div
+      class="menu-popup"
       use:clickOutside={menuButton}
       on:outclick={() => (menuVisible = false)}
     >
@@ -107,7 +128,7 @@
               <details>
                 <summary
                   ><span class="summary-label"
-                    ><SfIcon name="waveform" size="1.25rem" />Качество ({transcoding})</span
+                    ><SfIcon name="waveform" size="1.25rem" />Качество: {transcodingLabels[transcoding] ?? transcoding}</span
                   ><SfIcon name="chevron.right" size="0.9rem" /></summary
                 >
                 <ul>
@@ -121,7 +142,7 @@
                         bind:group={transcoding}
                         on:change={updateTranscoding}
                       /><label for={"radio-" + transcodingName}
-                        >{transcodingName} {getBitrate(transcodingName)}</label
+                        >{transcodingLabels[transcodingName] ?? transcodingName} {getBitrate(transcodingName)}</label
                       >
                     </li>
                   {/each}
@@ -133,9 +154,9 @@
                 href="#"
                 data-menu="switch-theme"
                 on:click|preventDefault={menuClick}
-                ><SfIcon name="circle.lefthalf.filled" size="1.25rem" />Тема: {otherTheme() === "dark"
-                  ? "тёмная"
-                  : "светлая"}</a
+                ><SfIcon name="circle.lefthalf.filled" size="1.25rem" />Тема<span
+                  class="menu-value">{themeLabel}</span
+                ></a
               >
             </li>
             {#if cache}
@@ -224,7 +245,26 @@
     padding: 10px 16px 2px;
     margin: 0 6px;
     font-size: 0.72rem;
-    color: var(--lg-label-3, rgba(235, 235, 245, 0.3));
+    color: var(--lg-label-2, #8e8e93);
+  }
+
+  .menu-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.24);
+    z-index: 998;
+  }
+
+  .menu-popup {
+    position: relative;
+    z-index: 999;
+  }
+
+  .menu-value {
+    margin-left: auto;
+    padding-left: 1rem;
+    color: var(--lg-label-2, #8e8e93);
+    font-weight: 400;
   }
 
   details summary {

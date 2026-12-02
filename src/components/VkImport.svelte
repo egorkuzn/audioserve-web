@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher, onDestroy } from "svelte";
+  import SfIcon from "./SfIcon.svelte";
 
   type ImportJob = {
     job_id: string;
@@ -261,9 +262,12 @@
       <div class="result-list">
         {#each candidates as track}
           <label class="result">
-            <input type="checkbox" bind:group={selected} value={track.source_id} />
+            <span class="checkbox">
+              <input type="checkbox" bind:group={selected} value={track.source_id} />
+              <span class="checkmark" aria-hidden="true"><SfIcon name="checkmark" size="15px" /></span>
+            </span>
             <span class="track-cover" aria-hidden="true">
-              <span class="cover-fallback">♪</span>
+              <span class="cover-fallback"><SfIcon name="music.note" size="24px" /></span>
               {#if track.cover_url}
                 <img
                   src={track.cover_url}
@@ -271,6 +275,7 @@
                   width="48"
                   height="48"
                   loading="lazy"
+                  referrerpolicy="no-referrer"
                   on:error={hideBrokenCover}
                 />
               {/if}
@@ -282,8 +287,8 @@
           </label>
         {/each}
       </div>
-      <button type="button" disabled={!selected.length} on:click={startSelected}>
-        Скачать выбранные ({selected.length})
+      <button class="download-selected" type="button" disabled={!selected.length} on:click={startSelected}>
+        Импортировать ({selected.length})
       </button>
     </fieldset>
   {:else if searchPerformed && !isSubmitting}
@@ -398,44 +403,81 @@
     margin: 0;
   }
   .result-list {
-    max-height: 55vh;
-    overflow-y: auto;
     margin-bottom: 1rem;
   }
   .result {
     display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.75rem 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 64px;
+    margin: 0 -0.5rem;
+    padding: 0.5rem;
     border-bottom: 1px solid var(--muted-border-color);
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .result:active {
+    background: var(--lg-fill-3, rgba(118, 118, 128, 0.16));
+  }
+  .checkbox {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .result input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--lg-separator, var(--muted-border-color, #c6c6c8));
+    border-radius: 50%;
+    background: transparent;
     cursor: pointer;
   }
-  .result input {
-    flex: 0 0 auto;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 0.25rem;
+  .result input[type="checkbox"]:checked {
+    border-color: var(--lg-accent, var(--primary));
+    background: var(--lg-accent, var(--primary));
   }
-  .result span,
-  .result small {
-    display: block;
+  .result input[type="checkbox"]:focus-visible {
+    outline: 3px solid var(--primary-focus);
+    outline-offset: 3px;
+  }
+  .checkmark {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: white;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .result input:checked + .checkmark {
+    opacity: 1;
   }
   .result .track-cover {
     position: relative;
+    display: block;
     flex: 0 0 48px;
     width: 48px;
     height: 48px;
     overflow: hidden;
-    border-radius: 6px;
-    background: var(--muted-border-color, #d8dee9);
-    color: var(--muted-color, #65738b);
+    border-radius: 8px;
+    background: var(--lg-fill-3, var(--muted-border-color, #d8dee9));
+    color: var(--lg-label-2, var(--muted-color, #65738b));
   }
   .track-cover .cover-fallback {
     display: grid;
     place-items: center;
     width: 100%;
     height: 100%;
-    font-size: 1.5rem;
   }
   .track-cover img {
     position: absolute;
@@ -447,11 +489,28 @@
     object-fit: cover;
   }
   .result .track-meta {
+    display: block;
     min-width: 0;
     flex: 1;
   }
+  .track-meta strong,
+  .result small {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .result small {
     margin-top: 0.25rem;
+    color: var(--lg-label-2, var(--muted-color));
+  }
+  .download-selected {
+    position: sticky;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 50;
+    min-height: 50px;
+    margin-bottom: 0;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
   }
   .job {
     margin-top: 1.5rem;

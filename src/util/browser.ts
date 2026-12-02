@@ -16,13 +16,8 @@ export function getLocationPath(): string {
   return path.replace(/\/+$/, "");
 }
 
-export function baseUrl(dev: boolean) {
-  let url: string;
-  if (dev) {
-    url = "http://localhost:3000";
-  } else {
-    url = `${location.protocol}//${location.host}`;
-  }
+export function baseUrl(_dev: boolean) {
+  let url = `${location.protocol}//${location.host}`;
   const path = getLocationPath();
   if (path) url += path;
 
@@ -37,12 +32,8 @@ function mapWsProtocol(p: string) {
   }
 }
 
-export function baseWsUrl(dev: boolean, port: number): string {
-  let baseUrl = dev
-    ? `${mapWsProtocol(window.location.protocol)}//${
-        window.location.hostname
-      }:${port}`
-    : `${mapWsProtocol(window.location.protocol)}//${window.location.host}`;
+export function baseWsUrl(_dev: boolean, _port: number): string {
+  let baseUrl = `${mapWsProtocol(window.location.protocol)}//${window.location.host}`;
 
   const path = getLocationPath();
   if (path) {

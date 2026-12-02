@@ -4,11 +4,22 @@
   import { constructHistoryFragment } from "../util/history";
   import SfIcon from "./SfIcon.svelte";
 
+  export let screen: "browser" | "recent" | "import" = "browser";
+
   let title = "Volna";
   let subtitle = "личная аудиотека";
   let parent: string | null = null;
 
-  $: {
+  const screenTitles: Record<string, string> = {
+    recent: "Недавнее",
+    import: "Импорт из VK",
+  };
+
+  $: if (screen !== "browser") {
+    title = screenTitles[screen] ?? "Volna";
+    subtitle = "Volna";
+    parent = null;
+  } else {
     const segments =
       $currentFolder?.type === FolderType.REGULAR
         ? $currentFolder.value?.split("/").filter(Boolean) || []

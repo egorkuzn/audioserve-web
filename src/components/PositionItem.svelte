@@ -22,7 +22,7 @@
   </h6>
   <div class="position-time">
     {formatTimeAgo(position.timestamp)}
-    (pos. {formatTime(position.position)})
+    (поз. {formatTime(position.position)})
   </div>
 </div>
 

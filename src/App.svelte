@@ -284,7 +284,7 @@
   {:else}
     <div class="head">
       <nav class="nav-bar">
-        <Breadcrumb>
+        <Breadcrumb screen={showComponent}>
           <Menu on:menu={actOnMenu} />
         </Breadcrumb>
       </nav>
@@ -353,8 +353,10 @@
   }
   .browser {
     flex: 1 1 auto;
+    min-height: 0; /* иначе flex-ребёнок не сжимается и конец списка уходит под плеер */
     overflow-y: scroll;
     position: relative;
+    scroll-padding-bottom: 24px;
   }
   .player {
     flex: 0 1 auto;

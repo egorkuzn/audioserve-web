@@ -22,6 +22,21 @@ process.env.VITE_VERSION = VERSION;
 export default defineConfig({
   base: "./",
   plugins: [svelte()],
+  server: {
+    proxy: {
+      // Development preview использует один origin: без CORS и ложных ошибок Service Worker.
+      "/collections": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/transcodings": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/authenticate": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/logout": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/positions": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/sign-path": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/pub-icon": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "^/[0-9]+/": { target: "http://127.0.0.1:3000", changeOrigin: true },
+      "/position": { target: "http://127.0.0.1:3000", changeOrigin: true, ws: true },
+      "/api/v1": { target: "http://127.0.0.1:3001", changeOrigin: true },
+    },
+  },
   build: {
     rollupOptions: {
       output: {

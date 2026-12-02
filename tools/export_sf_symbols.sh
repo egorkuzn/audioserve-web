@@ -15,7 +15,7 @@ pause.fill
 backward.fill
 forward.fill
 gobackward.15
-goforward.10
+goforward.15
 speedometer
 speaker.wave.3.fill
 chevron.down
@@ -31,6 +31,8 @@ trash
 info.circle
 rectangle.portrait.and.arrow.right
 line.3.horizontal
+xmark
+music.note
 "
 
 OUT_DIR="$(mktemp -d)"

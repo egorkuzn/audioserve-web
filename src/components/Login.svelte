@@ -93,7 +93,7 @@
       disabled={isLoggingIn}
       bind:value={totpCode}
     />
-    <label for="playback-group">Playback Group</label>
+    <label for="playback-group">Группа воспроизведения</label>
     <input
       type="text"
       name="playback-group"

@@ -1,36 +1,43 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
+  import SfIcon from "./SfIcon.svelte";
 
   const dispatch = createEventDispatcher();
   const close = () => dispatch("close");
 </script>
 
-<!-- svelte-ignore a11y-missing-content -->
 <h2>
   <span><slot /></span>
-  <a href="#close" class="close" on:click|preventDefault={close} aria-label="Close" />
+  <button type="button" class="close" on:click={close} aria-label="Закрыть">
+    <SfIcon name="xmark" size="1.1rem" />
+  </button>
 </h2>
 
 <style>
   h2 {
     display: flex;
     align-items: center;
-  }
-  .close {
-    display: inline-block;
-    --close-size: 2rem;
-    width: var(--close-size);
-    height: var(--close-size);
-    margin-left: auto;
-    background-image: var(--icon-close);
-    background-position: center;
-    background-size: auto var(--close-size);
-    background-repeat: no-repeat;
-    opacity: 0.5;
-    transition: opacity var(--transition);
+    gap: 1rem;
   }
 
-  .close:hover {
-    opacity: 1;
+  .close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--lg-fill-3, rgba(118, 118, 128, 0.16));
+    color: var(--lg-label, inherit);
+    box-shadow: none;
+  }
+
+  .close:active {
+    background: var(--lg-fill-2, rgba(120, 120, 128, 0.24));
   }
 </style>

@@ -331,9 +331,9 @@
 <div id="browser">
   <div class="main-browser-panel">
     {#if subfolders.length > 0}
-      <details open role="region" aria-label="Subfolders">
+      <details open role="region" aria-label="Папки">
         <summary
-          >Subfolders
+          >Папки
           <Badge value={subfolders.length} />
           <!-- svelte-ignore a11y-click-events-have-key-events -->
           <span
@@ -367,9 +367,9 @@
       </details>
     {/if}
     {#if files.length > 0}
-      <details open role="region" aria-label="Files">
+      <details open role="region" aria-label="Треки">
         <summary
-          >Files
+          >Треки
           <Badge value={files.length} />
           <span class="files-duration"
             ><SfIcon name="clock" size="1rem" />

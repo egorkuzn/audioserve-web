@@ -7,7 +7,7 @@ export const defaultConfig: AppConfig = {
   transcodingTolerance: 0.15,
   positionReportingPeriod: 10,
   jumpBackTime: 15,
-  jumpForwardTime: 10,
+  jumpForwardTime: 15,
   transcodingJumpLimit: 5 * 60,
   autorewind: false,
   recentDays: 365,
