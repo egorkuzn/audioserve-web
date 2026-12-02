@@ -19,10 +19,6 @@ export function clickOutside(node: HTMLElement, excluded?: HTMLElement) {
   };
 }
 
-export function gainFocus(el: HTMLElement) {
-  el.focus();
-}
-
 enum Scroll {
   UP,
   DOWN,

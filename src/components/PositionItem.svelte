@@ -3,6 +3,7 @@
   import type { Position } from "../client";
   import { formatTime, formatTimeAgo } from "../util/date";
   import { fileToHumanName } from "../util";
+  import SfIcon from "./SfIcon.svelte";
 
   export let position: Position;
   let name: string | undefined;
@@ -17,7 +18,7 @@
     <div class="item-header" role="link">{name}</div>
   </h4>
   <h6 class="subtitle" class:finished={position.folderFinished}>
-    {position.folder}
+    {position.folder}{#if position.folderFinished}<SfIcon name="checkmark" size="0.8em" />{/if}
   </h6>
   <div class="position-time">
     {formatTimeAgo(position.timestamp)}
@@ -32,10 +33,6 @@
 
   .finished {
     color: var(--secondary);
-  }
-
-  .finished::after {
-    content: " ✓";
   }
 
   .subtitle {

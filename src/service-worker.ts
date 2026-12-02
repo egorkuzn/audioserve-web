@@ -54,8 +54,6 @@ const staticResources = [
   "bundle.css",
   "bundle.js",
   "app.webmanifest",
-  "static/will_sleep_soon.mp3",
-  "static/extended.mp3",
 ];
 
 const COMMIT_HASH_SHORT = "na";

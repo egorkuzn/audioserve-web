@@ -27,7 +27,6 @@
         "svelte": "^4.2.19",
         "svelte-check": "^4.0.5",
         "svelte-jester": "^5.0.0",
-        "svelte-material-icons": "^3.0.5",
         "tslib": "^2.8.0",
         "typescript": "^5.6.3",
         "vite": "^5.4.10",
@@ -927,8 +926,6 @@
     "svelte-hmr": ["svelte-hmr@0.16.0", "", { "peerDependencies": { "svelte": "^3.19.0 || ^4.0.0" } }, "sha512-Gyc7cOS3VJzLlfj7wKS0ZnzDVdv3Pn2IuVeJPk9m2skfhcu5bq3wtIZyQGggr7/Iim5rH5cncyQft/kRLupcnA=="],
 
     "svelte-jester": ["svelte-jester@5.0.0", "", { "peerDependencies": { "jest": ">= 27", "svelte": ">= 3" } }, "sha512-12UnqprvUClFZHmx8O9exOK5ncHdESMIVG7FM9wRCEBzHbtigsklwKB+Q3AyKPsCrrOS920f9ZbYFk4PO0sEnQ=="],
-
-    "svelte-material-icons": ["svelte-material-icons@3.0.5", "", { "peerDependencies": { "svelte": "^3.0.0 || ^4.0.0" } }, "sha512-UbhAa+Btd5y6e6DMljVccP+cbJ8lvesltMippiCOvfIUtYe2TsQqM+P6osfrVsZHV47b1tY6AmqCuSpMKnwMOQ=="],
 
     "symbol-tree": ["symbol-tree@3.2.4", "", {}, "sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw=="],
 

@@ -31,8 +31,6 @@ export interface AppConfig {
   cacheAheadDelay: number;
   transcodingTolerance: number;
   positionReportingPeriod: number;
-  sleepTimerPeriod: number;
-  sleepTimerExtend: number;
   jumpForwardTime: number;
   jumpBackTime: number;
   transcodingJumpLimit: number;

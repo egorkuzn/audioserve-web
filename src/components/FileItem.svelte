@@ -14,9 +14,7 @@
   } from "../state/stores";
   import { formatTime } from "../util/date";
   import { splitExtInName } from "../util";
-  import Cached from "svelte-material-icons/Cached.svelte";
-  import Play from "svelte-material-icons/Play.svelte";
-  import PlayCircled from "svelte-material-icons/PlayCircleOutline.svelte";
+  import SfIcon from "./SfIcon.svelte";
   import { FolderType } from "../types/enums";
   import type { AudioFileExt } from "../types/types";
   import { Scroller } from "../util/dom";
@@ -116,7 +114,7 @@
       style:top={`${slideActionIconTop}px`}
     >
       <span>
-        <PlayCircled size="{slideActionIconSize}rem" />
+        <SfIcon name="play.circle" size="{slideActionIconSize}rem" />
       </span>
     </div>
   {/if}
@@ -128,7 +126,7 @@
     style:transform={`translateX(${1.15 * slideActionIconSize * $slidePct}rem)`}
   >
     {#if isPlaying}<div aria-label="Now playing">
-        <Play size="2rem" />
+        <SfIcon name="play.fill" size="2rem" />
       </div>{/if}
     <div class="info">
       <h4 class="file-name">
@@ -145,7 +143,7 @@
     </div>
     <div class="icons">
       {#if file.cached}
-        <span aria-label="Cached"><Cached size="1.2em" /></span>
+        <span aria-label="Cached"><SfIcon name="arrow.down.circle.fill" size="1.2em" /></span>
       {/if}
     </div>
   </div>

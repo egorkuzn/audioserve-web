@@ -2,7 +2,7 @@
   import { currentFolder, selectedCollection } from "../state/stores";
   import { FolderType } from "../types/enums";
   import { constructHistoryFragment } from "../util/history";
-  import BackIcon from "svelte-material-icons/ChevronLeft.svelte";
+  import SfIcon from "./SfIcon.svelte";
 
   let title = "Volna";
   let subtitle = "личная аудиотека";
@@ -45,7 +45,7 @@
           value: parent,
         })}
         aria-label="Назад"
-        on:click|preventDefault={goBack}><BackIcon size="1.25rem" /></a
+        on:click|preventDefault={goBack}><SfIcon name="chevron.left" size="1.1rem" /></a
       >
     {/if}
   </div>
@@ -75,8 +75,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: var(--lg-fill-3, rgba(118, 118, 128, 0.12));
     color: var(--lg-label, var(--primary));

@@ -2,7 +2,6 @@ import App from "./App.svelte";
 import type { Cache } from "./cache";
 import { CacheStorageCache } from "./cache/cs-cache";
 import { getLocationPath } from "./util/browser";
-import { ShakeDetector } from "./util/movement";
 import {
   APP_VERSION,
   ENVIRONMENT,

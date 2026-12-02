@@ -13,15 +13,7 @@
     PrefetchRequest,
   } from "../cache";
   import { EventType } from "../cache";
-  import PlayIcon from "svelte-material-icons/Play.svelte";
-  import PauseIcon from "svelte-material-icons/Pause.svelte";
-  import PreviousIcon from "svelte-material-icons/SkipPrevious.svelte";
-  import NextIcon from "svelte-material-icons/SkipNext.svelte";
-  import RewindIcon from "svelte-material-icons/Undo.svelte";
-  import ForwardIcon from "svelte-material-icons/Redo.svelte";
-  import SpeedIcon from "svelte-material-icons/SpeedometerMedium.svelte";
-  import VolumeIcon from "svelte-material-icons/VolumeHigh.svelte";
-  import CollapsIcon from "svelte-material-icons/ChevronDown.svelte";
+  import SfIcon from "./SfIcon.svelte";
 
   import {
     config,
@@ -975,7 +967,7 @@
       class:blink={preparingPlayback}
       on:click={playPause}
     >
-      {#if paused}<PlayIcon size="34px" />{:else}<PauseIcon size="34px" />{/if}
+      {#if paused}<SfIcon name="play.fill" size="34px" />{:else}<SfIcon name="pause.fill" size="34px" />{/if}
     </span>
     <!-- svelte-ignore a11y-click-events-have-key-events -->
     <span
@@ -985,7 +977,7 @@
       class="control-button button-like"
       on:click={playNext}
     >
-      <NextIcon size="34px" />
+      <SfIcon name="forward.fill" size="34px" />
     </span>
   </div>
 </div>
@@ -1006,7 +998,7 @@
       aria-label="Скрыть плеер"
       on:click={() => (nowPlaying = false)}
     >
-      <CollapsIcon size="40px" />
+      <SfIcon name="chevron.down" size="28px" />
     </span>
 
     <div class="np-cover" aria-hidden="true"></div>
@@ -1071,7 +1063,7 @@
           class="control-button button-like"
           on:click={playPrevious}
         >
-          <PreviousIcon size={controlSize} />
+          <SfIcon name="backward.fill" size={controlSize} />
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
@@ -1082,7 +1074,7 @@
           title="You can also use Left Arrow key"
           on:click={jumpTimeRelative(-$config.jumpBackTime)}
         >
-          <RewindIcon size={controlSize} />
+          <SfIcon name="gobackward.15" size={controlSize} />
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
@@ -1095,9 +1087,9 @@
           on:click={playPause}
         >
           {#if paused}
-            <PlayIcon size={controlSize} />
+            <SfIcon name="play.fill" size={controlSize} />
           {:else}
-            <PauseIcon size={controlSize} />
+            <SfIcon name="pause.fill" size={controlSize} />
           {/if}
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
@@ -1109,7 +1101,7 @@
           title="You can also use Right Arrow key"
           on:click={jumpTimeRelative($config.jumpForwardTime)}
         >
-          <ForwardIcon size={controlSize} />
+          <SfIcon name="goforward.10" size={controlSize} />
         </span>
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <span
@@ -1119,14 +1111,14 @@
           class="control-button button-like"
           on:click={playNext}
         >
-          <NextIcon size={controlSize} />
+          <SfIcon name="forward.fill" size={controlSize} />
         </span>
       </div>
     </div>
 
     <div class="extra-controls np-block">
       <div class="volume-control slider-control extra-control">
-        <span><VolumeIcon size={fileIconSize} /></span>
+        <span><SfIcon name="speaker.wave.3.fill" size={fileIconSize} /></span>
         <input
           tabindex="0"
           type="range"
@@ -1142,7 +1134,7 @@
       </div>
 
       <div class="speed-control slider-control extra-control">
-        <span><SpeedIcon size={fileIconSize} /></span>
+        <span><SfIcon name="speedometer" size={fileIconSize} /></span>
         <input
           tabindex="0"
           type="range"
@@ -1265,6 +1257,14 @@
     backdrop-filter: blur(60px) saturate(180%);
   }
 
+  .control-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .np-close {
     position: absolute;
     top: 0.75rem;
@@ -1273,6 +1273,11 @@
     color: var(--primary);
     cursor: pointer;
     opacity: 0.7;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .np-cover {

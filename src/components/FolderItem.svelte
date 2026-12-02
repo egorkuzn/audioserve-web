@@ -6,6 +6,7 @@
   import { splitPath } from "../util";
   import type { Observer } from "../util/intersect";
   import FolderIcon from "./FolderIcon.svelte";
+  import SfIcon from "./SfIcon.svelte";
 
   export let subfolder: Subfolder;
   export let observer: Observer;
@@ -37,7 +38,7 @@
   {/if}
   <div class="info">
     <h4 class="title">
-      <div role="link" class="item-header" class:finished>{subfolder.name}</div>
+      <div role="link" class="item-header" class:finished>{subfolder.name}{#if finished}<SfIcon name="checkmark" size="0.85em" />{/if}</div>
     </h4>
     {#if extended && basedir}
       <h6 class="subtitle">{basedir}</h6>
@@ -61,10 +62,6 @@
   .finished {
     font-style: italic;
     color: var(--secondary);
-  }
-
-  .finished::after {
-    content: " ✓";
   }
 
   .subtitle {

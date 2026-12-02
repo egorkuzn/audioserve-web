@@ -15,8 +15,6 @@ export enum StorageKeys {
 
 export enum FolderType {
   REGULAR,
-  SEARCH,
-  RECENT,
 }
 
 export enum NavigateTarget {

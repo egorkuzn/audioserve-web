@@ -3,11 +3,7 @@
   import type { Unsubscriber } from "svelte/store";
   import { EventType } from "../cache";
   import type { Cache, CacheEvent } from "../cache";
-  import SortNameIcon from "svelte-material-icons/SortAlphabeticalAscending.svelte";
-  import SortTimeIcon from "svelte-material-icons/SortClockAscendingOutline.svelte";
-  import DownloadFolderIcon from "svelte-material-icons/BriefcaseDownloadOutline.svelte";
-  import ClockIcon from "svelte-material-icons/ClockOutline.svelte";
-  import PodcastIcon from "svelte-material-icons/Podcast.svelte";
+  import SfIcon from "./SfIcon.svelte";
 
   import type {
     AudioFile,
@@ -80,7 +76,6 @@
   export const getFiles = () => files;
   let folderPath: string | undefined;
   let isCollapsed = false;
-  let searchQuery: string | undefined;
   let folderTime: number;
   let folderTags: object = null;
 
@@ -102,39 +97,6 @@
         return collator.compare(a.name, b.name);
       }
     });
-  }
-
-  async function searchFor(query: string) {
-    try {
-      const result = await $colApi.colIdSearchGet({
-        colId: $selectedCollection,
-        q: query,
-        group: $group,
-      });
-
-      subfolders = result.subfolders;
-      files = [];
-
-      searchQuery = query;
-
-      // Other properties are not relevant and should be reset
-      folderPath = undefined;
-      isCollapsed = false;
-      folderTime = undefined;
-      folderTags = undefined;
-      descriptionPath = undefined;
-      coverPath = undefined;
-    } catch (resp) {
-      console.error("Cannot search", resp);
-      if (resp.status === 401) {
-        $isAuthenticated = false;
-      } else {
-        window.alert("Failed to search");
-        if (folderPath) {
-          $currentFolder = { type: FolderType.REGULAR, value: folderPath };
-        }
-      }
-    }
   }
 
   async function loadFolder(folder: string) {
@@ -201,20 +163,11 @@
       } else {
         window.alert(`Failed to load folder ${$currentFolder.value}`);
       }
-    } finally {
-      searchQuery = undefined;
     }
   }
 
   export function constructHistoryState(scrollTo?: number): HistoryRecord {
-    if (searchQuery != null) {
-      return {
-        folderType: FolderType.SEARCH,
-        value: searchQuery,
-        collection: $selectedCollection,
-        scrollTo,
-      };
-    } else if (folderPath != null) {
+    if (folderPath != null) {
       return {
         folderType: FolderType.REGULAR,
         value: folderPath,
@@ -289,13 +242,8 @@
   }
 
   $: if ($currentFolder != undefined) {
-    let done: Promise<void>;
     const scrollTo = $currentFolder.scrollTo;
-    if ($currentFolder.type === FolderType.REGULAR) {
-      done = loadFolder($currentFolder.value);
-    } else if ($currentFolder.type === FolderType.SEARCH) {
-      done = searchFor($currentFolder.value);
-    }
+    const done = loadFolder($currentFolder.value);
 
     done.then(() => {
       history.add(constructHistoryState());
@@ -396,9 +344,9 @@
             tabindex="0"
           >
             {#if sortTime}
-              <SortTimeIcon />
+              <SfIcon name="clock" size="1.2rem" />
             {:else}
-              <SortNameIcon />
+              <SfIcon name="textformat.abc" size="1.2rem" />
             {/if}
           </span>
         </summary>
@@ -424,20 +372,20 @@
           >Files
           <Badge value={files.length} />
           <span class="files-duration"
-            ><ClockIcon />
+            ><SfIcon name="clock" size="1rem" />
             <span>{formatTime(folderTime)}</span></span
           >
           {#if $collections && $collections.folderDownload}
             <a href={generateDownloadPath()} target="_self"
               ><span class="summary-icons" aria-label="Download"
-                ><DownloadFolderIcon /></span
+                ><SfIcon name="arrow.down.circle" size="1.2rem" /></span
               ></a
             >
           {/if}
           {#if $collections && $collections.rssFeed}
             <a href={generateFeedPath()} target="_blank"
               ><span class="summary-icons" aria-label="Download"
-                ><PodcastIcon /></span
+                ><SfIcon name="dot.radiowaves.left.and.right" size="1.2rem" /></span
               ></a
             >
           {/if}
@@ -505,6 +453,12 @@
   }
   .summary-icons {
     color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    vertical-align: middle;
   }
   #browser {
     display: flex;

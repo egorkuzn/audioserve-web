@@ -17,21 +17,18 @@ function historyEq(me: HistoryRecord, other: HistoryRecord): boolean {
 }
 
 export function constructHistoryFragment(rec: HistoryRecord): string {
-  return `#${rec.collection}/${
-    rec.folderType === FolderType.SEARCH ? "search:" : ""
-  }${encodeURIComponent(rec.value)}`;
+  return `#${rec.collection}/${encodeURIComponent(rec.value)}`;
 }
 
 export function parseHistoryFragment(s: string): HistoryRecord | null {
-  const res = /#(\d+)\/(search:)?(.*)/.exec(s);
+  const res = /#(\d+)\/(?:search:)?(.*)/.exec(s);
   if (res) {
     const collection = Number(res[1]);
-    const folderType = res[2] ? FolderType.SEARCH : FolderType.REGULAR;
 
     return {
-      folderType,
+      folderType: FolderType.REGULAR,
       collection,
-      value: decodeURIComponent(res[3]),
+      value: decodeURIComponent(res[2]),
     };
   } else {
     return null;

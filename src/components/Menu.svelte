@@ -8,16 +8,7 @@
     selectedTranscoding,
     transcodings,
   } from "../state/stores";
-  import ImportIcon from "svelte-material-icons/Download.svelte";
-  import RecentIcon from "svelte-material-icons/History.svelte";
-  import DoneIcon from "svelte-material-icons/CheckAll.svelte";
-  import TranscodeIcon from "svelte-material-icons/ArrowCollapseVertical.svelte";
-  import ThemeIcon from "svelte-material-icons/ThemeLightDark.svelte";
-  import CacheIcon from "svelte-material-icons/BriefcaseDownloadOutline.svelte";
-  import ClearIcon from "svelte-material-icons/DeleteOutline.svelte";
-  import AboutIcon from "svelte-material-icons/InformationOutline.svelte";
-  import LogoutIcon from "svelte-material-icons/Logout.svelte";
-  import ChevronIcon from "svelte-material-icons/ChevronRight.svelte";
+  import SfIcon from "./SfIcon.svelte";
   import {
     FolderType,
     StorageKeys,
@@ -88,7 +79,7 @@
           <ul>
             <li>
               <a href="#" data-menu="import" on:click|preventDefault={menuClick}
-                ><ImportIcon size="1.1rem" />Импорт из VK</a
+                ><SfIcon name="square.and.arrow.down" size="1.1rem" />Импорт из VK</a
               >
             </li>
             {#if $group}
@@ -97,7 +88,7 @@
                   href="#"
                   data-menu="recent"
                   on:click|preventDefault={menuClick}
-                  ><RecentIcon size="1.1rem" />Недавнее</a
+                  ><SfIcon name="clock.arrow.circlepath" size="1.1rem" />Недавнее</a
                 >
               </li>
             {/if}
@@ -107,7 +98,7 @@
                   href="#"
                   data-menu="mark-read"
                   on:click|preventDefault={menuClick}
-                  ><DoneIcon size="1.1rem" />Папка прослушана</a
+                  ><SfIcon name="checkmark.circle" size="1.1rem" />Папка прослушана</a
                 >
               </li>
             {/if}
@@ -116,8 +107,8 @@
               <details>
                 <summary
                   ><span class="summary-label"
-                    ><TranscodeIcon size="1.1rem" />Качество ({transcoding})</span
-                  ><ChevronIcon size="1rem" /></summary
+                    ><SfIcon name="waveform" size="1.1rem" />Качество ({transcoding})</span
+                  ><SfIcon name="chevron.right" size="1rem" /></summary
                 >
                 <ul>
                   {#each transcodingNames as transcodingName}
@@ -142,7 +133,7 @@
                 href="#"
                 data-menu="switch-theme"
                 on:click|preventDefault={menuClick}
-                ><ThemeIcon size="1.1rem" />Тема: {otherTheme() === "dark"
+                ><SfIcon name="circle.lefthalf.filled" size="1.1rem" />Тема: {otherTheme() === "dark"
                   ? "тёмная"
                   : "светлая"}</a
               >
@@ -154,7 +145,7 @@
                   href="#"
                   data-menu="download"
                   on:click|preventDefault={menuClick}
-                  ><CacheIcon size="1.1rem" />Скачать папку</a
+                  ><SfIcon name="arrow.down.circle" size="1.1rem" />Скачать папку</a
                 >
               </li>
               <li>
@@ -162,18 +153,18 @@
                   href="#"
                   data-menu="clear-cache"
                   on:click|preventDefault={menuClick}
-                  ><ClearIcon size="1.1rem" />Очистить кэш</a
+                  ><SfIcon name="trash" size="1.1rem" />Очистить кэш</a
                 >
               </li>
             {/if}
             <li>
               <a href="#" data-menu="about" on:click|preventDefault={menuClick}
-                ><AboutIcon size="1.1rem" />О программе</a
+                ><SfIcon name="info.circle" size="1.1rem" />О программе</a
               >
             </li>
             <li>
               <a href="#" data-menu="logout" on:click|preventDefault={menuClick}
-                ><LogoutIcon size="1.1rem" />Выйти</a
+                ><SfIcon name="rectangle.portrait.and.arrow.right" size="1.1rem" />Выйти</a
               >
             </li>
           </ul>
@@ -208,8 +199,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 36px;
-    padding: 0 14px;
+    height: 44px;
+    padding: 0 16px;
     border-radius: 999px;
     background: var(--lg-fill-3, rgba(118, 118, 128, 0.12));
     color: var(--lg-label, inherit);
@@ -226,6 +217,7 @@
     display: flex !important;
     align-items: center;
     gap: 10px;
+    min-height: 44px;
   }
 
   .section-title {
