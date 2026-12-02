@@ -100,7 +100,7 @@
           <ul>
             <li>
               <a href="#" data-menu="import" on:click|preventDefault={menuClick}
-                ><SfIcon name="square.and.arrow.down" size="1.25rem" />Импорт из VK</a
+                ><SfIcon name="square.and.arrow.down" size="1.4rem" />Импорт из VK</a
               >
             </li>
             {#if $group}
@@ -109,7 +109,7 @@
                   href="#"
                   data-menu="recent"
                   on:click|preventDefault={menuClick}
-                  ><SfIcon name="clock.arrow.circlepath" size="1.25rem" />Недавнее</a
+                  ><SfIcon name="clock.arrow.circlepath" size="1.4rem" />Недавнее</a
                 >
               </li>
             {/if}
@@ -119,7 +119,7 @@
                   href="#"
                   data-menu="mark-read"
                   on:click|preventDefault={menuClick}
-                  ><SfIcon name="checkmark.circle" size="1.25rem" />Папка прослушана</a
+                  ><SfIcon name="checkmark.circle" size="1.4rem" />Папка прослушана</a
                 >
               </li>
             {/if}
@@ -128,7 +128,7 @@
               <details>
                 <summary
                   ><span class="summary-label"
-                    ><SfIcon name="waveform" size="1.25rem" />Качество: {transcodingLabels[transcoding] ?? transcoding}</span
+                    ><SfIcon name="waveform" size="1.4rem" />Качество: {transcodingLabels[transcoding] ?? transcoding}</span
                   ><SfIcon name="chevron.right" size="0.9rem" /></summary
                 >
                 <ul>
@@ -154,7 +154,7 @@
                 href="#"
                 data-menu="switch-theme"
                 on:click|preventDefault={menuClick}
-                ><SfIcon name="circle.lefthalf.filled" size="1.25rem" />Тема<span
+                ><SfIcon name="circle.lefthalf.filled" size="1.4rem" />Тема<span
                   class="menu-value">{themeLabel}</span
                 ></a
               >
@@ -166,7 +166,7 @@
                   href="#"
                   data-menu="download"
                   on:click|preventDefault={menuClick}
-                  ><SfIcon name="arrow.down.circle" size="1.25rem" />Скачать папку</a
+                  ><SfIcon name="arrow.down.circle" size="1.4rem" />Скачать папку</a
                 >
               </li>
               <li>
@@ -174,18 +174,18 @@
                   href="#"
                   data-menu="clear-cache"
                   on:click|preventDefault={menuClick}
-                  ><SfIcon name="trash" size="1.25rem" />Очистить кэш</a
+                  ><SfIcon name="trash" size="1.4rem" />Очистить кэш</a
                 >
               </li>
             {/if}
             <li>
               <a href="#" data-menu="about" on:click|preventDefault={menuClick}
-                ><SfIcon name="info.circle" size="1.25rem" />О программе</a
+                ><SfIcon name="info.circle" size="1.4rem" />О программе</a
               >
             </li>
             <li>
               <a href="#" data-menu="logout" on:click|preventDefault={menuClick}
-                ><SfIcon name="rectangle.portrait.and.arrow.right" size="1.25rem" />Выйти</a
+                ><SfIcon name="rectangle.portrait.and.arrow.right" size="1.4rem" />Выйти</a
               >
             </li>
           </ul>
@@ -291,7 +291,13 @@
     min-width: 260px;
     box-shadow: 0px 8px 16px 0px var(--menu-shadow);
     z-index: 999;
-    padding-left: 1rem;
+  }
+
+  /* iOS-меню: пункты от левого края, без дефолтного отступа списка */
+  .dropdown-content ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .dropdown a {

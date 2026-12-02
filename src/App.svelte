@@ -343,23 +343,36 @@
 
   main {
     padding: 16px;
-    display: flex;
-    flex-flow: column;
+    /* Один grid-ряд: шапка и плеер накладываются на скроллящийся
+       список — контент проходит «под стеклом» и размывается backdrop-filter. */
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
   }
 
   .head {
-    flex: 0 1 auto;
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 100;
+    margin-bottom: 8px;
   }
   .browser {
-    flex: 1 1 auto;
-    min-height: 0; /* иначе flex-ребёнок не сжимается и конец списка уходит под плеер */
+    grid-area: 1 / 1;
+    min-height: 0; /* иначе grid-ребёнок не сжимается и конец списка уходит под плеер */
     overflow-y: scroll;
     position: relative;
+    /* верх списка прячется под nav-bar: min-height + вертикальные паддинги панели + отступ */
+    padding-top: calc(2.3rem + 0.8rem + 0.5rem);
     scroll-padding-bottom: 24px;
   }
   .player {
-    flex: 0 1 auto;
+    grid-area: 1 / 1;
+    align-self: end;
+    z-index: 90;
+  }
+  /* запас снизу, чтобы последние элементы можно было проскроллить выше плеера */
+  main:has(.player) .browser {
+    padding-bottom: 9rem;
   }
 
   @media (max-height: 740px) {

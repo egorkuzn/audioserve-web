@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import pkg from "./package.json" with { type: 'json' };
 import { execSync } from "node:child_process";
+// @ts-ignore локальный JS-helper не входит в production type-check
+import { startDevServices } from "./scripts/dev-services.mjs";
 
 // git-commit-id package fails when .git is a file (git submodule/worktree)
 export const COMMIT_HASH: string = (() => {
@@ -21,7 +23,17 @@ process.env.VITE_VERSION = VERSION;
 // https://vitejs.dev/config/
 export default defineConfig({
   base: "./",
-  plugins: [svelte()],
+  plugins: [
+    svelte(),
+    {
+      name: "volna-dev-services",
+      async configureServer(server) {
+        const stop = await startDevServices();
+        server.httpServer?.once("close", stop);
+        process.once("exit", stop);
+      },
+    },
+  ],
   server: {
     proxy: {
       // Development preview использует один origin: без CORS и ложных ошибок Service Worker.

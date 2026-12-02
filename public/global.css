@@ -419,7 +419,7 @@ ul.items-list li:active {
   padding: 0.4rem 0.75rem;
 }
 
-.nav-bar svg {
+.nav-bar .icons svg {
   color: var(--lg-accent);
   cursor: pointer;
   margin-left: 0.75rem;
@@ -469,7 +469,7 @@ nav .icons .dropdown {
   display: block;
   color: var(--lg-label) !important;
   padding: 8px 16px !important;
-  margin: 0 6px;
+  margin: 0;
   border-radius: 8px;
   text-decoration: none;
 }
