@@ -76,7 +76,7 @@ describe("VkImport", () => {
       if (url === "/api/v1/vk/search") {
         return jsonResponse({
           tracks: [
-            { source_id: "vk:-1_2", artist: "Кино", title: "Первый", album: "Альбом", url: "https://vk.ru/audio-1_2" },
+            { source_id: "vk:-1_2", artist: "Кино", title: "Первый", album: "Альбом", url: "https://vk.ru/audio-1_2", cover_url: "https://sun1-29.vkuserphoto.ru/cover.jpg" },
             { source_id: "vk:-3_4", artist: "Кино", title: "Второй", url: "https://vk.ru/audio-3_4" },
           ],
         });
@@ -110,6 +110,11 @@ describe("VkImport", () => {
       target.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
       await vi.waitFor(() => expect(target.querySelectorAll(".result")).toHaveLength(2));
+      expect(target.querySelectorAll(".track-cover")).toHaveLength(2);
+      expect(target.querySelectorAll(".track-cover img")).toHaveLength(1);
+      expect(target.querySelector(".track-cover img")?.getAttribute("src")).toBe(
+        "https://sun1-29.vkuserphoto.ru/cover.jpg",
+      );
       expect(importBody).toBeNull();
       expect(target.querySelector<HTMLButtonElement>(".results > button")!.disabled).toBe(true);
 

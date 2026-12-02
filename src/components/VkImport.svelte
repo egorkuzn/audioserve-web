@@ -16,6 +16,7 @@
     title: string;
     album?: string;
     url: string;
+    cover_url?: string;
   };
 
   const dispatch = createEventDispatcher();
@@ -210,6 +211,10 @@
     pollTimer = null;
   }
 
+  function hideBrokenCover(event: Event) {
+    (event.currentTarget as HTMLImageElement).style.display = "none";
+  }
+
   onDestroy(stopPolling);
 </script>
 
@@ -257,7 +262,20 @@
         {#each candidates as track}
           <label class="result">
             <input type="checkbox" bind:group={selected} value={track.source_id} />
-            <span>
+            <span class="track-cover" aria-hidden="true">
+              <span class="cover-fallback">♪</span>
+              {#if track.cover_url}
+                <img
+                  src={track.cover_url}
+                  alt=""
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  on:error={hideBrokenCover}
+                />
+              {/if}
+            </span>
+            <span class="track-meta">
               <strong>{track.title}</strong>
               <small>{track.artist}{track.album ? ` · ${track.album}` : ""}</small>
             </span>
@@ -401,6 +419,36 @@
   .result span,
   .result small {
     display: block;
+  }
+  .result .track-cover {
+    position: relative;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--muted-border-color, #d8dee9);
+    color: var(--muted-color, #65738b);
+  }
+  .track-cover .cover-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    font-size: 1.5rem;
+  }
+  .track-cover img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+  }
+  .result .track-meta {
+    min-width: 0;
+    flex: 1;
   }
   .result small {
     margin-top: 0.25rem;
