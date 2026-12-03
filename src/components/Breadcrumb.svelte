@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     currentFolder,
+    exitSelectionMode,
     selectedCollection,
     selection,
     selectionMode,
@@ -44,7 +45,8 @@
           : null;
   }
 
-  // В режиме выбора заголовок показывает число отмеченных, «назад» скрыт (как в iOS).
+  // В режиме выбора заголовок показывает число отмеченных, а на месте «назад» —
+  // крестик, сбрасывающий выделение.
   $: selecting = screen === "browser" && $selectionMode;
   $: shownTitle = selecting
     ? $selection.size > 0
@@ -60,7 +62,14 @@
 
 <div class="nav-bar-inner">
   <div class="cell left">
-    {#if parent !== null && !selecting}
+    {#if selecting}
+      <button
+        type="button"
+        class="back close"
+        aria-label="Отменить выбор"
+        on:click={exitSelectionMode}><SfIcon name="xmark" size="1rem" /></button
+      >
+    {:else if parent !== null}
       <a
         class="back"
         href={constructHistoryFragment({
@@ -105,6 +114,19 @@
     background: var(--lg-fill-3, rgba(118, 118, 128, 0.12));
     color: var(--lg-label, var(--primary));
     cursor: pointer;
+  }
+
+  button.back {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .back:focus-visible {
+    outline: 2px solid var(--lg-accent-ring);
+    outline-offset: 2px;
   }
 
   .back:hover {

@@ -103,9 +103,6 @@
 
 {#if $selectionMode}
   <div class="selection-actions">
-    <button type="button" class="done-button" on:click={exitSelectionMode}
-      >Готово</button
-    >
     <button
       type="button"
       class="menu-text trash-button"
@@ -249,15 +246,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .selection-actions .done-button {
-    display: inline-flex;
-    align-items: center;
-    height: 44px;
-    padding: 0 10px;
-    color: var(--lg-accent);
-    font-weight: 600;
-    white-space: nowrap;
-  }
 
   .selection-actions .trash-button {
     display: inline-flex;
