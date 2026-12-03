@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { currentFolder, selectedCollection } from "../state/stores";
+  import {
+    currentFolder,
+    selectedCollection,
+    selection,
+    selectionMode,
+  } from "../state/stores";
   import { FolderType } from "../types/enums";
   import { constructHistoryFragment } from "../util/history";
   import SfIcon from "./SfIcon.svelte";
@@ -39,6 +44,14 @@
           : null;
   }
 
+  // В режиме выбора заголовок показывает число отмеченных, «назад» скрыт (как в iOS).
+  $: selecting = screen === "browser" && $selectionMode;
+  $: shownTitle = selecting
+    ? $selection.size > 0
+      ? `Выбрано: ${$selection.size}`
+      : "Выберите объекты"
+    : title;
+
   function goBack() {
     if (parent === null) return;
     $currentFolder = { value: parent, type: FolderType.REGULAR };
@@ -47,7 +60,7 @@
 
 <div class="nav-bar-inner">
   <div class="cell left">
-    {#if parent !== null}
+    {#if parent !== null && !selecting}
       <a
         class="back"
         href={constructHistoryFragment({
@@ -61,7 +74,7 @@
     {/if}
   </div>
   <div class="cell center" aria-current="page">
-    <div class="title">{title}</div>
+    <div class="title" aria-live="polite">{shownTitle}</div>
     <div class="subtitle">{subtitle}</div>
   </div>
   <div class="cell right"><slot /></div>

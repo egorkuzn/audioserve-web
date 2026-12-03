@@ -26,6 +26,7 @@ describe("VkImport", () => {
     let pollCount = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
+      if (url === "/api/v1/vk/library/export") return jsonResponse({ status: "none" });
       if (url === "/api/v1/import") {
         return jsonResponse({ job_id: "job-1" }, 202);
       }
@@ -73,6 +74,7 @@ describe("VkImport", () => {
     let importBody: { urls?: string[]; url?: string } | null = null;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
+      if (url === "/api/v1/vk/library/export") return jsonResponse({ status: "none" });
       if (url === "/api/v1/vk/search") {
         return jsonResponse({
           tracks: [
@@ -133,6 +135,122 @@ describe("VkImport", () => {
         urls: ["https://vk.ru/audio-1_2", "https://vk.ru/audio-3_4"],
       });
       expect(target.querySelectorAll(".job li")).toHaveLength(2);
+    } finally {
+      component.$destroy();
+      target.remove();
+    }
+  });
+
+  const runningExport = {
+    status: "running",
+    pause_reason: null,
+    error: null,
+    url: "https://vk.ru/audios1032904",
+    truncated: false,
+    total: 5000,
+    pending: 4880,
+    done: 100,
+    skipped: 15,
+    failed: 5,
+    processed: 120,
+    current: "Кино — Группа крови",
+    recent_errors: [{ title: "Кино — Звезда", error: "VK не отдал ссылку на трек" }],
+    estimated_bytes_left: 4880 * 8 * 1024 * 1024,
+    free_bytes: 200 * 1024 ** 3,
+    can_control: true,
+  };
+
+  it("подхватывает активную выгрузку при открытии и ставит её на паузу", async () => {
+    const calls: Array<{ url: string; method: string }> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method ?? "GET" });
+      if (url === "/api/v1/vk/library/export/pause") {
+        return jsonResponse({ ...runningExport, status: "paused", pause_reason: "user", current: null });
+      }
+      return jsonResponse(runningExport);
+    });
+
+    const target = document.createElement("div");
+    document.body.append(target);
+    const component = new VkImport({ target });
+
+    try {
+      await vi.waitFor(() => expect(target.querySelector(".library-count")?.textContent).toBe("120 из 5000"));
+      expect(target.querySelector(".library-current")?.textContent).toContain("Группа крови");
+      expect(target.querySelector<HTMLProgressElement>(".library-progress progress")!.value).toBe(120);
+      // Пока выгрузка идёт, новую посчитать нельзя.
+      expect(target.querySelector<HTMLInputElement>("#vk-library-url")!.disabled).toBe(true);
+
+      const buttons = () => Array.from(target.querySelectorAll<HTMLButtonElement>(".library-actions button"));
+      expect(buttons().map((button) => button.textContent?.trim())).toEqual([
+        "Пауза",
+        "Повторить ошибочные (5)",
+        "Отменить",
+      ]);
+      buttons()[0].click();
+      await vi.waitFor(() => expect(target.querySelector(".library-progress strong")?.textContent).toBe("Пауза"));
+      expect(calls).toContainEqual({ url: "/api/v1/vk/library/export/pause", method: "POST" });
+      expect(buttons()[0].textContent?.trim()).toBe("Продолжить");
+      expect(target.querySelector(".library-hint")?.textContent).toContain("возобновить");
+    } finally {
+      component.$destroy();
+      target.remove();
+    }
+  });
+
+  it("считает музыку, предупреждает о месте и запускает выгрузку", async () => {
+    let previewBody: unknown = null;
+    let exportBody: unknown = null;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/v1/vk/library/preview") {
+        previewBody = JSON.parse(String(init?.body));
+        return jsonResponse({
+          url: "https://vk.ru/audios1032904",
+          total: 1200,
+          vk_count: 1200,
+          truncated: false,
+          existing: 200,
+          unavailable: 3,
+          to_download: 997,
+          estimated_bytes: 997 * 8 * 1024 * 1024,
+          free_bytes: 5 * 1024 ** 3,
+          min_free_bytes: 2 * 1024 ** 3,
+          enough_space: false,
+        });
+      }
+      if (url === "/api/v1/vk/library/export" && init?.method === "POST") {
+        exportBody = JSON.parse(String(init?.body));
+        return jsonResponse({ ...runningExport, status: "listing", total: 0, processed: 0, current: null }, 202);
+      }
+      return jsonResponse({ status: "none" });
+    });
+
+    const target = document.createElement("div");
+    document.body.append(target);
+    const component = new VkImport({ target });
+
+    try {
+      const input = target.querySelector<HTMLInputElement>("#vk-library-url")!;
+      input.value = "vk.ru/audios1032904";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await tick();
+      input.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+      await vi.waitFor(() => expect(target.querySelector(".library-summary")).not.toBeNull());
+      expect(previewBody).toEqual({ url: "vk.ru/audios1032904" });
+      expect(target.querySelector(".library-summary")?.textContent).toContain("Будет скачано: 997");
+      expect(target.querySelector(".library-warning")?.textContent).toContain("Места может не хватить");
+      const start = target.querySelector<HTMLButtonElement>(".library-summary button")!;
+      expect(start.textContent?.trim()).toBe("Выгрузить 997 треков (~7,8 ГБ)");
+
+      start.click();
+      await vi.waitFor(() =>
+        expect(target.querySelector(".library-progress strong")?.textContent).toBe("Получение списка треков из VK"),
+      );
+      expect(exportBody).toEqual({ url: "vk.ru/audios1032904" });
+      expect(target.querySelector(".library-summary")).toBeNull();
     } finally {
       component.$destroy();
       target.remove();

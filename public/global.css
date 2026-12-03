@@ -375,6 +375,18 @@ ul.items-list li:active {
   background-color: var(--lg-fill-3);
 }
 
+/* Долгое удержание включает режим выбора: без системного меню iOS и выделения текста */
+ul.items-list li {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+ul.items-list li.selected,
+ul.items-list li.selected:hover {
+  background-color: var(--lg-fill-3);
+}
+
 .item-header[role="link"] {
   all: inherit;
   font-size: var(--lg-fs-title3);

@@ -15,11 +15,14 @@
   import { formatTime } from "../util/date";
   import { splitExtInName } from "../util";
   import SfIcon from "./SfIcon.svelte";
+  import SelectCheck from "./SelectCheck.svelte";
+  import { longpress } from "../util/selection";
   import { FolderType } from "../types/enums";
   import type { AudioFileExt } from "../types/types";
   import { Scroller } from "../util/dom";
   import { slideAction } from "../util/browser";
   import { spring } from "svelte/motion";
+  import { createEventDispatcher } from "svelte";
 
   export let file: AudioFileExt;
   export let position: number;
@@ -29,6 +32,10 @@
     startPlay: boolean,
     time: number
   ) => void;
+  /** Режим выбора удаления: тап отмечает трек вместо воспроизведения. */
+  export let selecting = false;
+  export let selected = false;
+  export let selectionEnabled = false;
 
   $: scroller = container ? new Scroller(container) : null;
   let title: string;
@@ -43,6 +50,7 @@
   }
 
   let elem: HTMLElement;
+  const dispatch = createEventDispatcher<{ toggle: void }>();
 
   function preprocessTitle(tags: any) {
     let title = tags?.title;
@@ -86,13 +94,20 @@
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
 <li
   bind:this={elem}
-  class:active={isPlaying}
-  on:click={() => {
+  class:active={isPlaying && !selecting}
+  class:selected
+  use:longpress={{ enabled: selectionEnabled && !selecting }}
+  on:longpress
+  on:click={(evt) => {
+    if (selecting) {
+      dispatch("toggle");
+      return;
+    }
     if (!$config.enableSlideInBrowser) {
       playFunction(position, true, 0);
     }
   }}
-  use:slideAction={{ disabled: !$config.enableSlideInBrowser }}
+  use:slideAction={{ disabled: !$config.enableSlideInBrowser || selecting }}
   on:slidestart={(evt) => {
     $slidePct = 0;
     slidePct.stiffness = SLIDING_SPRING_PARAMS.stiffness;
@@ -125,7 +140,8 @@
     draggable="false"
     style:transform={`translateX(${1.15 * slideActionIconSize * $slidePct}rem)`}
   >
-    {#if isPlaying}<div class="now-playing-indicator" aria-label="Сейчас играет">
+    {#if selecting}<SelectCheck checked={selected} />{/if}
+    {#if isPlaying && !selecting}<div class="now-playing-indicator" aria-label="Сейчас играет">
         <SfIcon name="play.fill" size="1.25rem" />
       </div>{/if}
     <div class="info">

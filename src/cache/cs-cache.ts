@@ -349,6 +349,35 @@ export class CacheStorageCache implements Cache {
 
   maxParallelLoads: number = 1;
 
+  /**
+   * Убирает из офлайн-кэша удалённые из библиотеки треки: точный путь файла или всё
+   * под путём папки. Слушатели получают FileDeleted, незавершённые загрузки отменяются.
+   */
+  async removeCachedPaths(collection: number, paths: string[]): Promise<number> {
+    if (paths.length === 0) return 0;
+    const base = this.prefixPath(`/${collection}/audio/`);
+    for (const p of paths) {
+      this.cancelPendingLoads(encodePathParameter(`/${collection}/audio/${p}`), true);
+    }
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const keys = await cache.keys();
+    let removed = 0;
+    for (const req of keys) {
+      const pathname = decodeURIComponent(new URL(req.url).pathname);
+      if (!pathname.startsWith(base)) continue;
+      const path = pathname.substring(base.length);
+      if (!paths.some((p) => path === p || path.startsWith(p + "/"))) continue;
+      if (await cache.delete(req)) {
+        removed++;
+        this.notifyListeners(EventType.FileDeleted, {
+          cachedUrl: req.url,
+          originalUrl: req.url,
+        });
+      }
+    }
+    return removed;
+  }
+
   clearCache(): Promise<void> {
     return caches.delete(AUDIO_CACHE_NAME).then(() => { });
   }

@@ -6,6 +6,10 @@
     currentFolderProperties,
     group,
     selectedTranscoding,
+    selection,
+    selectionMode,
+    deleteRequested,
+    exitSelectionMode,
     transcodings,
   } from "../state/stores";
   import SfIcon from "./SfIcon.svelte";
@@ -97,6 +101,24 @@
   };
 </script>
 
+{#if $selectionMode}
+  <div class="selection-actions">
+    <button type="button" class="done-button" on:click={exitSelectionMode}
+      >Готово</button
+    >
+    <button
+      type="button"
+      class="menu-text trash-button"
+      id="main-menu-button"
+      disabled={$selection.size === 0}
+      aria-label={`Удалить выбранное: ${$selection.size}`}
+      on:click={() => ($deleteRequested = true)}
+      ><SfIcon name="trash" size="1.15rem" />{#if $selection.size > 0}<span
+          class="count">{$selection.size}</span
+        >{/if}</button
+    >
+  </div>
+{:else}
 <div class="dropdown">
   <!-- svelte-ignore a11y-invalid-attribute -->
   <a
@@ -109,6 +131,7 @@
     id="main-menu-button">Меню</a
   >
 </div>
+{/if}
 {#if menuVisible}
   <div class="menu-layer" use:portal>
     <!-- svelte-ignore a11y-click-events-have-key-events -->
@@ -211,6 +234,68 @@
 
   .menu-text:hover {
     background: var(--lg-fill-2, rgba(120, 120, 128, 0.16));
+  }
+
+  .selection-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .selection-actions button {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .selection-actions .done-button {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 10px;
+    color: var(--lg-accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .selection-actions .trash-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--lg-fill-3, rgba(118, 118, 128, 0.12));
+    color: var(--lg-destructive);
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.15s ease;
+  }
+
+  @media (hover: hover) {
+    .selection-actions .trash-button:hover:not([disabled]) {
+      background: var(--lg-fill-2, rgba(120, 120, 128, 0.16));
+    }
+  }
+
+  .selection-actions .trash-button:active:not([disabled]) {
+    background: var(--lg-fill-2, rgba(120, 120, 128, 0.16));
+  }
+
+  .selection-actions .trash-button[disabled] {
+    cursor: default;
+    color: var(--lg-label-3);
+  }
+
+  .selection-actions button:focus-visible {
+    outline: 2px solid var(--lg-accent-ring);
+    outline-offset: 2px;
+  }
+
+  .count {
+    font-weight: 600;
   }
 
   /* Прозрачная подложка: ловит тап вне меню, не затемняя то, что видно сквозь стекло */

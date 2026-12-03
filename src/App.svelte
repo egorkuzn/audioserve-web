@@ -18,8 +18,15 @@
     positionsApi,
     group,
     positionWsApi,
+    playList,
+    selection,
+    selectionMode,
+    deleteRequested,
+    exitSelectionMode,
   } from "./state/stores";
-  import { onMount, setContext } from "svelte";
+  import DeleteAlert from "./components/DeleteAlert.svelte";
+  import { describeSelection, isWithin, topLevelPaths } from "./util/selection";
+  import { onMount, setContext, tick } from "svelte";
   import { Configuration, ResponseError } from "./client";
   import { deleteCookie } from "./util/auth";
   import Browser from "./components/Browser.svelte";
@@ -212,6 +219,113 @@
     }
   }
 
+  // ---------- Удаление из библиотеки ----------
+
+  let deleting = false;
+  $: alertText = $deleteRequested ? describeSelection($selection) : null;
+
+  function cancelDelete() {
+    if (!deleting) $deleteRequested = false;
+  }
+
+  async function confirmDelete() {
+    const paths = topLevelPaths($selection.keys());
+    if (paths.length === 0 || deleting) return;
+    deleting = true;
+    try {
+      const response = await fetch("/api/v1/library/delete", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paths }),
+      });
+      if (response.status === 401) {
+        $deleteRequested = false;
+        toast.push("Сессия истекла, войдите снова");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error((await response.text()) || `HTTP ${response.status}`);
+      }
+      const result: {
+        deleted: number;
+        paths?: string[];
+        emptied?: string[];
+        errors?: { path: string; error: string }[];
+      } = await response.json();
+      const removed = [...(result.paths ?? []), ...(result.emptied ?? [])];
+      if (removed.length > 0) {
+        try {
+          await afterLibraryDelete(removed);
+        } catch (e) {
+          // Файлы уже удалены на сервере: сбой уборки на клиенте не должен выглядеть как ошибка удаления.
+          console.error("Cleanup after library delete failed", e);
+        }
+      }
+      const failed = result.errors?.length ?? 0;
+      if (failed > 0) {
+        console.warn("Не удалось удалить", result.errors);
+        toast.push(
+          result.deleted > 0
+            ? `Удалено: ${result.deleted}, не удалось: ${failed}`
+            : `Не удалось удалить: ${result.errors[0].error}`
+        );
+      } else {
+        toast.push(`Удалено: ${result.deleted}`);
+      }
+      if (result.deleted > 0) {
+        exitSelectionMode();
+      } else {
+        $deleteRequested = false;
+      }
+    } catch (e) {
+      console.error("Library delete failed", e);
+      toast.push("Не удалось удалить: сервер недоступен");
+      $deleteRequested = false;
+    } finally {
+      deleting = false;
+    }
+  }
+
+  async function afterLibraryDelete(removed: string[]) {
+    const collection = $selectedCollection ?? 0;
+    // Играющий трек удалён — останавливаем плеер и закрываем плейлист.
+    const playingRemoved =
+      ($playItem && $playList?.collection === collection &&
+        removed.some((p) => isWithin($playItem.path, p))) ||
+      ($playList?.collection === collection &&
+        $playList.folder !== "" &&
+        removed.some((p) => isWithin($playList.folder, p)));
+    if (playingRemoved) {
+      try {
+        player?.pause();
+      } catch (e) {
+        console.warn("Cannot pause player", e);
+      }
+      // Сначала убираем трек: Player размонтируется и отпишется от playList,
+      // и только потом сбрасываем плейлист (подписка Player не ждёт undefined).
+      $playItem = null;
+      await tick();
+      $playList = undefined;
+      localStorage.removeItem(StorageKeys.LAST_FILE);
+      localStorage.removeItem(StorageKeys.LAST_POSITION);
+    }
+    try {
+      await cache?.removeCachedPaths(collection, removed);
+      // Офлайн-копии списков папок тоже устарели.
+      await window?.caches?.delete(API_CACHE_NAME);
+    } catch (e) {
+      console.error("Cannot clean cache after delete", e);
+    }
+    browser?.afterDelete(removed);
+  }
+
+  function onGlobalKeydown(e: KeyboardEvent) {
+    if (e.key === "Escape" && $selectionMode && !$deleteRequested) {
+      exitSelectionMode();
+    }
+  }
+
   let error: string = null;
 
   onMount(async () => {
@@ -275,6 +389,8 @@
   });
 </script>
 
+<svelte:window on:keydown={onGlobalKeydown} />
+
 <main>
   {#if error}
     <h2>Error!</h2>
@@ -331,6 +447,16 @@
     <p>Server Version: {$collections?.version} ({$collections?.commit})</p>
   </svelte:fragment>
 </ConfirmDialog>
+
+{#if $deleteRequested && alertText && alertText.count > 0}
+  <DeleteAlert
+    title={alertText.title}
+    message={alertText.message}
+    busy={deleting}
+    on:cancel={cancelDelete}
+    on:confirm={confirmDelete}
+  />
+{/if}
 
 <div class="toaster">
   <SvelteToast options={{ pausable: true, initial: 0, next: 1 }} />

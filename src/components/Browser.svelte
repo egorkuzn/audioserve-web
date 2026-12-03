@@ -21,7 +21,17 @@
     playItem,
     playList,
     selectedCollection,
+    selection,
+    selectionMode,
+    exitSelectionMode,
   } from "../state/stores";
+  import {
+    isSelectableFolder,
+    isWithin,
+    longpress,
+    toggleSelection,
+  } from "../util/selection";
+  import type { SelectionKind } from "../util/selection";
   import { FolderType, NavigateTarget, StorageKeys } from "../types/enums";
   import { PlayItem } from "../types/play-item";
   import type { AudioFileExt } from "../types/types";
@@ -105,16 +115,19 @@
       );
       console.debug("Cached files for this folder", cachedPaths);
 
+      const loadedFiles = audioFolder.files!.filter((f) => !isRecentlyDeleted(f.path));
       files =
         cachedPaths && cachedPaths.length > 0
-          ? audioFolder.files!.map((file: AudioFileExt) => {
+          ? loadedFiles.map((file: AudioFileExt) => {
               if (cachedPaths.indexOf(file.path) >= 0) {
                 file.cached = true;
               }
               return file;
             })
-          : audioFolder.files!;
-      subfolders = sortSubfolders(audioFolder.subfolders!);
+          : loadedFiles;
+      subfolders = sortSubfolders(
+        audioFolder.subfolders!.filter((f) => !isRecentlyDeleted(f.path))
+      );
       localStorage.setItem(StorageKeys.LAST_FOLDER, folder);
 
       folderTime = audioFolder.totalTime;
@@ -170,8 +183,67 @@
 
   function navigateTo(folder: string) {
     return () => {
+      if ($selectionMode) {
+        if (isSelectableFolder(folder)) select(folder, "folder");
+        return;
+      }
       $currentFolder = { value: folder, type: FolderType.REGULAR };
     };
+  }
+
+  // ---------- Режим выбора и удаление ----------
+
+  // Удаление выбирается только в обычном каталоге: в поиске и «Недавнем» пути смешаны.
+  $: selectionEnabled = $currentFolder?.type === FolderType.REGULAR;
+
+  function select(path: string, kind: SelectionKind) {
+    $selection = toggleSelection($selection, path, kind);
+  }
+
+  function startSelection(path: string, kind: SelectionKind) {
+    if ($selectionMode) return;
+    $selectionMode = true;
+    $selection = new Map([[path, kind]]);
+  }
+
+  // audioserve переиндексирует библиотеку асинхронно: недавно удалённое скрываем сами,
+  // чтобы перезагрузка каталога не показала его снова на пару секунд.
+  const RECENTLY_DELETED_MS = 60_000;
+  let recentlyDeleted: { path: string; until: number }[] = [];
+
+  function isRecentlyDeleted(path: string) {
+    const now = Date.now();
+    recentlyDeleted = recentlyDeleted.filter((d) => d.until > now);
+    return recentlyDeleted.some((d) => isWithin(path, d.path));
+  }
+
+  /** Вызывается App после успешного удаления: пути — удалённые и опустевшие папки. */
+  export function afterDelete(paths: string[]) {
+    const until = Date.now() + RECENTLY_DELETED_MS;
+    recentlyDeleted = [...recentlyDeleted, ...paths.map((path) => ({ path, until }))];
+    const current = $currentFolder;
+    const removedCurrent =
+      current?.type === FolderType.REGULAR &&
+      current.value !== "" &&
+      paths.some((p) => isWithin(current.value, p));
+    if (removedCurrent) {
+      // Ближайший родитель, который не удалён и не опустел.
+      let parent = current.value;
+      while (parent !== "" && paths.some((p) => isWithin(parent, p))) {
+        parent = splitPath(parent).folder ?? "";
+      }
+      $currentFolder = { value: parent, type: FolderType.REGULAR };
+      return;
+    }
+    files = files.filter((f) => !isRecentlyDeleted(f.path));
+    subfolders = subfolders.filter((f) => !isRecentlyDeleted(f.path));
+    onFolderLoaded();
+    const folder = folderPath;
+    const reload = () => {
+      if (folderPath === folder && $currentFolder?.value === folder) loadFolder(folder);
+    };
+    reload();
+    setTimeout(reload, 1500);
   }
 
   function startPlaying(position: number, startPlay = true, time?: number) {
@@ -233,6 +305,7 @@
   }
 
   $: if ($currentFolder != undefined) {
+    exitSelectionMode();
     const scrollTo = $currentFolder.scrollTo;
     const done = loadFolder($currentFolder.value);
 
@@ -345,12 +418,25 @@
           {#each subfolders as fld}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
             <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-            <li on:click={navigateTo(fld.path)}>
+            <li
+              class:selected={$selectionMode && $selection.has(fld.path)}
+              use:longpress={{
+                enabled:
+                  selectionEnabled &&
+                  !$selectionMode &&
+                  isSelectableFolder(fld.path),
+              }}
+              on:longpress={() => startSelection(fld.path, "folder")}
+              on:click={navigateTo(fld.path)}
+            >
               <FolderItem
                 {observer}
                 subfolder={fld}
                 extended={$currentFolder.type != FolderType.REGULAR}
                 finished={fld.finished}
+                selecting={$selectionMode}
+                selected={$selection.has(fld.path)}
+                selectable={isSelectableFolder(fld.path)}
               />
             </li>
           {/each}
@@ -388,6 +474,11 @@
               position={pos}
               {container}
               playFunction={startPlaying}
+              {selectionEnabled}
+              selecting={$selectionMode}
+              selected={$selection.has(file.path)}
+              on:longpress={() => startSelection(file.path, "file")}
+              on:toggle={() => select(file.path, "file")}
             />
           {/each}
         </ul>

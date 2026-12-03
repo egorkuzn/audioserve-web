@@ -7,11 +7,16 @@
   import type { Observer } from "../util/intersect";
   import FolderIcon from "./FolderIcon.svelte";
   import SfIcon from "./SfIcon.svelte";
+  import SelectCheck from "./SelectCheck.svelte";
 
   export let subfolder: Subfolder;
   export let observer: Observer;
   export let extended = false;
   export let finished = false;
+  /** Режим выбора: показывать кружок; папку глубже альбома выбрать нельзя. */
+  export let selecting = false;
+  export let selected = false;
+  export let selectable = true;
 
   let basedir: string | undefined;
   let isVisible = false;
@@ -25,7 +30,13 @@
   };
 </script>
 
-<div class="item" use:observer.observe on:intersect={onIntersect}>
+<div
+  class="item"
+  class:unselectable={selecting && !selectable}
+  use:observer.observe
+  on:intersect={onIntersect}
+>
+  {#if selecting && selectable}<SelectCheck checked={selected} />{/if}
   {#if $config.folderIconSize > 0}
     <div class="icon">
       <FolderIcon
@@ -53,6 +64,10 @@
     align-items: center;
     min-width: 0;
     padding: 6px 0;
+  }
+
+  .unselectable {
+    opacity: 0.4;
   }
 
   .icon {

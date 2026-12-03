@@ -138,3 +138,17 @@ function getWindowSize() {
 export const windowSize = readable(getWindowSize(), (set) => {
   window.addEventListener("resize", () => set(getWindowSize()));
 });
+
+// Режим выбора в каталоге (удаление треков, альбомов и исполнителей).
+export const selectionMode = writable(false);
+export const selection: Writable<Map<string, "file" | "folder">> = writable(
+  new Map()
+);
+/** Запрос подтверждения удаления: шапка → App. */
+export const deleteRequested = writable(false);
+
+export function exitSelectionMode() {
+  selectionMode.set(false);
+  selection.set(new Map());
+  deleteRequested.set(false);
+}

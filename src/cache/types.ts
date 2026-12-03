@@ -45,6 +45,8 @@ export interface Cache {
   addListener(l: CacheEventHandler): void;
   removeListener(l: CacheEventHandler): void;
   clearCache(): Promise<void>;
+  /** Удаляет из офлайн-кэша файлы по путям коллекции (файл или папка целиком). */
+  removeCachedPaths(collection: number, paths: string[]): Promise<number>;
   onQueueSizeChanged(callback: (n: number) => void): void;
   maxParallelLoads: number;
 }
