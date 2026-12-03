@@ -342,4 +342,12 @@
       animation: none;
     }
   }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .menu-sheet {
+      background-color: var(--lg-glass-bg-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
 </style>

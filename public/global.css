@@ -563,11 +563,16 @@ body::before {
     );
 }
 
+/* «Удалить анимацию» (Android) / «Уменьшение движения» (iOS) гасит только
+   движущийся фон. Стекло — это прозрачность, а не движение: его отключает
+   отдельная настройка «Уменьшение прозрачности». */
 @media (prefers-reduced-motion: reduce) {
   body::before {
     display: none;
   }
+}
 
+@media (prefers-reduced-transparency: reduce) {
   .nav-bar,
   [role="region"][aria-label="Player"],
   .dropdown-content,
