@@ -248,6 +248,14 @@
   let transcoded: boolean = false;
   let cached: boolean = false;
   let mime: string;
+  $: coverUrl =
+    filePath && collection != null
+      ? `${$apiConfig.basePath}/${collection}/cover/${encodeURIComponent(filePath)}`
+      : "";
+
+  function hideBrokenCover(event: Event) {
+    (event.currentTarget as HTMLImageElement).style.display = "none";
+  }
 
   let progressValue = 0;
   let progressValueChanging = false;
@@ -950,7 +958,13 @@
       )}%"
     ></div>
   </div>
-  <div class="cover-thumb" aria-hidden="true"></div>
+  <div class="cover-thumb" aria-hidden="true">
+    {#if coverUrl}
+      {#key coverUrl}
+        <img src={coverUrl} alt="" on:error={hideBrokenCover} />
+      {/key}
+    {/if}
+  </div>
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div
@@ -1017,7 +1031,13 @@
       <SfIcon name="chevron.down" size="28px" />
     </span>
 
-    <div class="np-cover" aria-hidden="true"></div>
+    <div class="np-cover" aria-hidden="true">
+      {#if coverUrl}
+        {#key coverUrl}
+          <img src={coverUrl} alt="" on:error={hideBrokenCover} />
+        {/key}
+      {/if}
+    </div>
 
     <div class="np-meta">
       <!-- svelte-ignore a11y-click-events-have-key-events -->
@@ -1220,6 +1240,15 @@
     border-radius: 10px;
     background: var(--lg-orange, #ff9f0a);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .cover-thumb img,
+  .np-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
   }
 
   .mini-meta {
