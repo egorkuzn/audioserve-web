@@ -388,6 +388,8 @@
     width: auto;
   }
   .results {
+    /* у fieldset min-inline-size: min-content — без этого длинные названия распирают список */
+    min-width: 0;
     margin-top: 1.5rem;
     padding: 1rem 0;
     border: 0;

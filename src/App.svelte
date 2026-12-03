@@ -342,11 +342,17 @@
   }
 
   main {
-    padding: 16px;
+    /* viewport-fit=cover + black-translucent: в PWA на iPhone контент иначе
+       уходит под статус-бар/Dynamic Island и индикатор Home. */
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
     /* Один grid-ряд: шапка и плеер накладываются на скроллящийся
        список — контент проходит «под стеклом» и размывается backdrop-filter. */
     display: grid;
     grid-template-rows: minmax(0, 1fr);
+    /* Без явной колонки длинный nowrap-текст плеера растягивает её по min-content
+       и раздувает страницу шире экрана. */
+    grid-template-columns: minmax(0, 1fr);
     height: 100%;
   }
 
@@ -377,8 +383,8 @@
 
   @media (max-height: 740px) {
     main {
-      padding-top: 4px;
-      padding-bottom: 0px;
+      padding-top: calc(4px + env(safe-area-inset-top));
+      padding-bottom: env(safe-area-inset-bottom);
     }
   }
 </style>

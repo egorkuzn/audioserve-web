@@ -253,8 +253,20 @@
       ? `${$apiConfig.basePath}/${collection}/cover/${encodeURIComponent(filePath)}`
       : "";
 
+  // Трек без APIC: показываем обложку папки альбома (cover.* через /icon/), иначе заглушку.
+  $: folderCoverUrl =
+    $playList?.hasImage && folder && collection != null
+      ? `${$apiConfig.basePath}/${collection}/icon/${encodeURIComponent(folder)}`
+      : "";
+
   function hideBrokenCover(event: Event) {
-    (event.currentTarget as HTMLImageElement).style.display = "none";
+    const img = event.currentTarget as HTMLImageElement;
+    if (folderCoverUrl && !img.dataset.fallback) {
+      img.dataset.fallback = "1";
+      img.src = folderCoverUrl;
+      return;
+    }
+    img.style.display = "none";
   }
 
   let progressValue = 0;
@@ -1348,6 +1360,9 @@
   }
 
   .np-title {
+    /* .link-like сбрасывает display в inline, а на inline ellipsis не работает */
+    display: block;
+    max-width: 100%;
     overflow: hidden;
     font-size: 1.25rem;
     font-weight: 600;
@@ -1357,6 +1372,8 @@
   }
 
   .np-sub {
+    display: block;
+    max-width: 100%;
     overflow: hidden;
     margin-top: 0.3rem;
     color: var(--lg-label-2, #8e8e93);
