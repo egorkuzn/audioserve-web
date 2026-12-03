@@ -429,14 +429,6 @@ ul.items-list li:active {
   color: var(--lg-accent-pressed);
 }
 
-a#main-menu-button {
-  padding-left: 0;
-}
-
-a#main-menu-button svg {
-  margin-left: 0;
-}
-
 nav .icons .dropdown {
   margin-left: 1rem;
 }
