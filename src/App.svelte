@@ -301,7 +301,7 @@
     {:else}
       <div class="browser" bind:this={container}>
         {#if isInitialized}
-          <Browser {container} infoOpen={!smallScreen} bind:this={browser} />
+          <Browser {container} bind:this={browser} />
         {/if}
       </div>
     {/if}

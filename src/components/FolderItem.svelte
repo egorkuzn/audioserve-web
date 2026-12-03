@@ -50,6 +50,9 @@
   .item {
     display: flex;
     flex-direction: row;
+    align-items: center;
+    min-width: 0;
+    padding: 6px 0;
   }
 
   .icon {

@@ -176,6 +176,8 @@
   }
 
   .item {
+    /* li — flex-контейнер: без flex:1 строка сжимается по тексту и значок кэша не уходит вправо */
+    flex: 1;
     display: flex;
     align-items: center;
     min-width: 0;

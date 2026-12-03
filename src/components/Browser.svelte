@@ -27,15 +27,11 @@
   import type { AudioFileExt } from "../types/types";
   import { formatTime } from "../util/date";
   import {
-    nonEmpty,
-    sorted,
     splitPath,
     splitUrl,
   } from "../util";
   import FileItem from "./FileItem.svelte";
   import FolderItem from "./FolderItem.svelte";
-  import Description from "./Description.svelte";
-  import Cover from "./Cover.svelte";
   import type { HistoryRecord, HistoryWrapper } from "../util/history";
   import { getLocationPath } from "../util/browser";
   import { Debouncer } from "../util/events";
@@ -54,7 +50,6 @@
     }
   }
 
-  export let infoOpen = false;
   export const navigate = (where: NavigateTarget) => {
     if (!folderIsPlaying()) {
       $selectedCollection = $playList.collection;
@@ -77,9 +72,7 @@
   let folderPath: string | undefined;
   let isCollapsed = false;
   let folderTime: number;
-  let folderTags: object = null;
 
-  let descriptionPath: string;
   let coverPath: string;
 
   let sortTime = false;
@@ -125,8 +118,6 @@
       localStorage.setItem(StorageKeys.LAST_FOLDER, folder);
 
       folderTime = audioFolder.totalTime;
-      folderTags = audioFolder.tags;
-      descriptionPath = audioFolder.description?.path;
       coverPath = audioFolder.cover?.path;
 
       // restore last played file, if possible
@@ -331,15 +322,15 @@
 <div id="browser">
   <div class="main-browser-panel">
     {#if subfolders.length > 0}
-      <details open role="region" aria-label="Папки">
-        <summary
+      <section aria-label="Папки">
+        <h2 class="section-header"
           >Папки
           <Badge value={subfolders.length} />
           <!-- svelte-ignore a11y-click-events-have-key-events -->
           <span
             class="summary-icons button-like"
             on:click|stopPropagation|preventDefault={toggleSubfoldersSort}
-            aria-label="Sort by {sortTime ? 'Time' : 'Name'}"
+            aria-label={sortTime ? "Сортировка по времени" : "Сортировка по имени"}
             role="button"
             tabindex="0"
           >
@@ -349,7 +340,7 @@
               <SfIcon name="textformat.abc" size="1.2rem" />
             {/if}
           </span>
-        </summary>
+        </h2>
         <ul class="items-list">
           {#each subfolders as fld}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
@@ -364,11 +355,11 @@
             </li>
           {/each}
         </ul>
-      </details>
+      </section>
     {/if}
     {#if files.length > 0}
-      <details open role="region" aria-label="Треки">
-        <summary
+      <section aria-label="Треки">
+        <h2 class="section-header"
           >Треки
           <Badge value={files.length} />
           <span class="files-duration"
@@ -377,19 +368,19 @@
           >
           {#if $collections && $collections.folderDownload}
             <a href={generateDownloadPath()} target="_self"
-              ><span class="summary-icons" aria-label="Download"
+              ><span class="summary-icons" aria-label="Скачать папку"
                 ><SfIcon name="arrow.down.circle" size="1.2rem" /></span
               ></a
             >
           {/if}
           {#if $collections && $collections.rssFeed}
             <a href={generateFeedPath()} target="_blank"
-              ><span class="summary-icons" aria-label="Download"
+              ><span class="summary-icons" aria-label="RSS-лента"
                 ><SfIcon name="dot.radiowaves.left.and.right" size="1.2rem" /></span
               ></a
             >
           {/if}
-        </summary>
+        </h2>
         <ul class="items-list">
           {#each files as file, pos}
             <FileItem
@@ -400,51 +391,12 @@
             />
           {/each}
         </ul>
-      </details>
+      </section>
     {/if}
   </div>
-  {#if $currentFolder && $currentFolder.type === FolderType.REGULAR}
-    <div class="browser-sidebar">
-      {#if coverPath || descriptionPath || nonEmpty(folderTags)}
-        <details bind:open={infoOpen} role="complementary">
-          <summary>Info</summary>
-          {#if infoOpen}
-            {#if coverPath}
-              <div id="folder-cover">
-                <Cover {coverPath} />
-              </div>
-            {/if}
-            {#if nonEmpty(folderTags)}
-              <div id="folder-tags">
-                <table role="grid">
-                  <tbody>
-                    {#each sorted(Object.keys(folderTags)) as k}
-                      <tr>
-                        <th>{k}</th>
-                        <td>{folderTags[k]}</td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              </div>
-            {/if}
-            {#if descriptionPath}
-              <div id="folder-description">
-                <Description {descriptionPath} />
-              </div>
-            {/if}
-          {/if}
-        </details>
-      {/if}
-    </div>
-  {/if}
 </div>
 
 <style>
-  #folder-tags {
-    margin-top: 1rem;
-  }
-
   .files-duration {
     font-size: 80%;
     display: inline-block;
@@ -468,26 +420,20 @@
 
   .main-browser-panel {
     width: 100%;
-    margin-right: 3em;
+    min-width: 0;
   }
 
-  .browser-sidebar {
-    width: 66%;
-    padding-right: 1rem;
+  section + section {
+    margin-top: 1.25rem;
   }
 
-  @media (max-width: 770px) {
-    #browser {
-      flex-direction: column-reverse;
-    }
-    .browser-sidebar {
-      width: 100%;
-      padding-right: 0;
-    }
-  }
-  summary {
-    font-weight: bold;
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
     font-size: 1.5rem;
+    font-weight: 700;
     line-height: 1.5rem;
   }
 </style>

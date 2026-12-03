@@ -57,21 +57,44 @@
   }
 
   let themeLabel = "";
+  let popupStyle = "";
 
   function toggleMenu() {
     if (!menuVisible) {
-      // otherTheme возвращает цель переключения, поэтому показываем противоположное — текущую тему.
-      themeLabel = otherTheme() === "dark" ? "светлая" : "тёмная";
+      // otherTheme возвращает цель переключения: подписываем, во что переключит кнопка.
+      themeLabel = otherTheme() === "dark" ? "Тёмная" : "Светлая";
+      const rect = menuButton.getBoundingClientRect();
+      popupStyle = `top:${Math.round(rect.bottom + 8)}px;right:${Math.max(
+        8,
+        Math.round(window.innerWidth - rect.right),
+      )}px`;
     }
     menuVisible = !menuVisible;
   }
 
-  function menuClick(evt) {
+  function select(item: string) {
     menuVisible = false;
-    // currentTarget: клик может попасть в иконку внутри ссылки
-    const item = evt.currentTarget.dataset.menu;
     dispatch("menu", item);
   }
+
+  function menuClick(evt) {
+    // currentTarget: клик может попасть в иконку внутри кнопки
+    select(evt.currentTarget.dataset.menu);
+  }
+
+  // Меню выносится в <body>: у стеклянной шапки свой backdrop-filter, и вложенное
+  // стекло размывало бы только её, а не список под меню.
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return { destroy: () => node.remove() };
+  }
+
+  const shortLabels: Record<string, string> = {
+    None: "Ориг.",
+    Low: "Низк.",
+    Medium: "Сред.",
+    High: "Выс.",
+  };
 </script>
 
 <div class="dropdown">
@@ -80,137 +103,93 @@
     href="#"
     class="menu-text"
     on:click|preventDefault={toggleMenu}
-    aria-label="Menu"
+    aria-label="Меню"
     aria-expanded={menuVisible}
     bind:this={menuButton}
     id="main-menu-button">Меню</a
   >
-  {#if menuVisible}
+</div>
+{#if menuVisible}
+  <div class="menu-layer" use:portal>
     <!-- svelte-ignore a11y-click-events-have-key-events -->
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div class="menu-scrim" on:click={() => (menuVisible = false)}></div>
     <div
-      class="menu-popup"
+      class="menu-sheet"
+      role="menu"
+      style={popupStyle}
       use:clickOutside={menuButton}
       on:outclick={() => (menuVisible = false)}
     >
-      <aside class="dropdown-content" style={menuVisible ? "" : "display:none"}>
-        <nav>
-          <!-- svelte-ignore a11y-invalid-attribute -->
-          <ul>
-            <li>
-              <a href="#" data-menu="import" on:click|preventDefault={menuClick}
-                ><SfIcon name="square.and.arrow.down" size="1.4rem" />Импорт из VK</a
+      <div class="quick-actions">
+        <button type="button" data-menu="import" on:click={menuClick}
+          ><SfIcon name="square.and.arrow.down" size="1.5rem" /><span
+            >Импорт</span
+          ></button
+        >
+        {#if cache}
+          <button type="button" data-menu="download" on:click={menuClick}
+            ><SfIcon name="arrow.down.circle" size="1.5rem" /><span
+              >Скачать</span
+            ></button
+          >
+        {/if}
+        <button type="button" data-menu="switch-theme" on:click={menuClick}
+          ><SfIcon name="circle.lefthalf.filled" size="1.5rem" /><span
+            >{themeLabel}</span
+          ></button
+        >
+      </div>
+
+      <div class="group">
+        {#if $group}
+          <button type="button" class="row" data-menu="recent" on:click={menuClick}
+            ><SfIcon name="clock.arrow.circlepath" size="1.3rem" />Недавнее</button
+          >
+        {/if}
+        {#if $group && $currentFolder && $currentFolder.type === FolderType.REGULAR && $currentFolder.value !== "" && $currentFolderProperties.hasFiles}
+          <button type="button" class="row" data-menu="mark-read" on:click={menuClick}
+            ><SfIcon name="checkmark.circle" size="1.3rem" />Папка прослушана</button
+          >
+        {/if}
+        <div class="row quality" role="group" aria-label="Качество">
+          <SfIcon name="waveform" size="1.3rem" />
+          <div class="segmented">
+            {#each transcodingNames as transcodingName}
+              <label
+                class:selected={transcoding === transcodingName}
+                title={`${transcodingLabels[transcodingName]} ${getBitrate(transcodingName)}`}
+                ><input
+                  type="radio"
+                  name="transcoding"
+                  value={transcodingName}
+                  bind:group={transcoding}
+                  on:change={updateTranscoding}
+                />{shortLabels[transcodingName] ?? transcodingName}</label
               >
-            </li>
-            {#if $group}
-              <li>
-                <a
-                  href="#"
-                  data-menu="recent"
-                  on:click|preventDefault={menuClick}
-                  ><SfIcon name="clock.arrow.circlepath" size="1.4rem" />Недавнее</a
-                >
-              </li>
-            {/if}
-            {#if $group && $currentFolder && $currentFolder.type === FolderType.REGULAR && $currentFolder.value !== "" && $currentFolderProperties.hasFiles}
-              <li>
-                <a
-                  href="#"
-                  data-menu="mark-read"
-                  on:click|preventDefault={menuClick}
-                  ><SfIcon name="checkmark.circle" size="1.4rem" />Папка прослушана</a
-                >
-              </li>
-            {/if}
-            <li class="section-title">Настройки</li>
-            <li>
-              <details>
-                <summary
-                  ><span class="summary-label"
-                    ><SfIcon name="waveform" size="1.4rem" />Качество: {transcodingLabels[transcoding] ?? transcoding}</span
-                  ><SfIcon name="chevron.right" size="0.9rem" /></summary
-                >
-                <ul>
-                  {#each transcodingNames as transcodingName}
-                    <li class="option">
-                      <input
-                        type="radio"
-                        name="transcoding"
-                        value={transcodingName}
-                        id={"radio-" + transcodingName}
-                        bind:group={transcoding}
-                        on:change={updateTranscoding}
-                      /><label for={"radio-" + transcodingName}
-                        >{transcodingLabels[transcodingName] ?? transcodingName} {getBitrate(transcodingName)}</label
-                      >
-                    </li>
-                  {/each}
-                </ul>
-              </details>
-            </li>
-            <li>
-              <a
-                href="#"
-                data-menu="switch-theme"
-                on:click|preventDefault={menuClick}
-                ><SfIcon name="circle.lefthalf.filled" size="1.4rem" />Тема<span
-                  class="menu-value">{themeLabel}</span
-                ></a
-              >
-            </li>
-            {#if cache}
-              <li class="section-title">Кэш</li>
-              <li>
-                <a
-                  href="#"
-                  data-menu="download"
-                  on:click|preventDefault={menuClick}
-                  ><SfIcon name="arrow.down.circle" size="1.4rem" />Скачать папку</a
-                >
-              </li>
-              <li>
-                <a
-                  href="#"
-                  data-menu="clear-cache"
-                  on:click|preventDefault={menuClick}
-                  ><SfIcon name="trash" size="1.4rem" />Очистить кэш</a
-                >
-              </li>
-            {/if}
-            <li>
-              <a href="#" data-menu="about" on:click|preventDefault={menuClick}
-                ><SfIcon name="info.circle" size="1.4rem" />О программе</a
-              >
-            </li>
-            <li>
-              <a href="#" data-menu="logout" on:click|preventDefault={menuClick}
-                ><SfIcon name="rectangle.portrait.and.arrow.right" size="1.4rem" />Выйти</a
-              >
-            </li>
-          </ul>
-        </nav>
-      </aside>
+            {/each}
+          </div>
+        </div>
+        {#if cache}
+          <button type="button" class="row" data-menu="clear-cache" on:click={menuClick}
+            ><SfIcon name="trash" size="1.3rem" />Очистить кэш</button
+          >
+        {/if}
+        <button type="button" class="row" data-menu="about" on:click={menuClick}
+          ><SfIcon name="info.circle" size="1.3rem" />О программе</button
+        >
+      </div>
+
+      <div class="group">
+        <button type="button" class="row destructive" data-menu="logout" on:click={menuClick}
+          ><SfIcon name="rectangle.portrait.and.arrow.right" size="1.3rem" />Выйти</button
+        >
+      </div>
     </div>
-  {/if}
-</div>
+  </div>
+{/if}
 
 <style>
-  summary {
-    color: var(--primary);
-  }
-
-  summary:focus {
-    color: var(--primary);
-  }
-
-  summary:hover {
-    color: var(--primary-hover);
-  }
-  .option {
-    padding-left: 1rem;
-    font-size: 75%;
-  }
   .dropdown {
     position: relative;
     display: inline-block;
@@ -234,79 +213,133 @@
     background: var(--lg-fill-2, rgba(120, 120, 128, 0.16));
   }
 
-  .dropdown-content a[data-menu] {
-    display: flex !important;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-  }
-
-  .section-title {
-    padding: 10px 16px 2px;
-    margin: 0 6px;
-    font-size: 0.72rem;
-    color: var(--lg-label-2, #8e8e93);
-  }
-
+  /* Прозрачная подложка: ловит тап вне меню, не затемняя то, что видно сквозь стекло */
   .menu-scrim {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.24);
     z-index: 998;
   }
 
-  .menu-popup {
-    position: relative;
+  .menu-sheet {
+    position: fixed;
     z-index: 999;
+    width: min(300px, calc(100vw - 16px));
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: var(--lg-radius-menu, 22px);
+    background-color: var(--lg-glass-bg-solid);
+    box-shadow:
+      var(--lg-glass-shadow),
+      inset 0 0 0 0.5px var(--lg-glass-hairline);
+    color: var(--lg-label);
+    animation: menu-in 0.16s ease-out;
+    transform-origin: top right;
   }
 
-  .menu-value {
-    margin-left: auto;
-    padding-left: 1rem;
-    color: var(--lg-label-2, #8e8e93);
-    font-weight: 400;
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .menu-sheet {
+      background-color: var(--lg-glass-bg);
+      -webkit-backdrop-filter: var(--lg-blur);
+      backdrop-filter: var(--lg-blur);
+    }
   }
 
-  details summary {
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  button {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .quick-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .quick-actions button {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 64px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    background: var(--lg-fill-3);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .quick-actions button:hover,
+  .row:hover {
+    background: var(--lg-fill-2);
+  }
+
+  .group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 0.5px solid var(--lg-separator);
+  }
+
+  .row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
   }
 
-  .summary-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
+  .row.quality:hover {
+    background: none;
   }
 
-  .dropdown-content details > summary::after {
-    display: none !important;
+  .destructive {
+    color: var(--lg-destructive, #ff3b30);
   }
 
-  .dropdown-content {
-    position: absolute;
-    right: 0;
-    background-color: var(--menu-background);
-    min-width: 260px;
-    box-shadow: 0px 8px 16px 0px var(--menu-shadow);
-    z-index: 999;
+  .segmented {
+    flex: 1;
+    display: flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--lg-fill-3);
   }
 
-  /* iOS-меню: пункты от левого края, без дефолтного отступа списка */
-  .dropdown-content ul {
+  .segmented label {
+    flex: 1;
     margin: 0;
-    padding: 0;
-    list-style: none;
+    padding: 6px 0;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    text-align: center;
+    cursor: pointer;
   }
 
-  .dropdown a {
-    background-color: transparent !important;
+  .segmented label.selected {
+    background: var(--lg-glass-bg-solid);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    font-weight: 600;
   }
 
-  @media only screen and (min-width: 768px) {
-    .dropdown-content {
-      min-width: 320px;
+  .segmented input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu-sheet {
+      animation: none;
     }
   }
 </style>

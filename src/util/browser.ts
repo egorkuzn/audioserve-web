@@ -5,9 +5,15 @@ export function saveConfig(config: AppConfig) {
   localStorage.setItem(StorageKeys.PREFERENCES, JSON.stringify(config));
 }
 
+/** Текущая тема: явный выбор пользователя, иначе системная. */
+export function currentTheme(): "light" | "dark" {
+  const saved = localStorage.getItem(StorageKeys.THEME);
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 export function otherTheme() {
-  const currentTheme = localStorage.getItem(StorageKeys.THEME) || "light";
-  return currentTheme === "light" ? "dark" : "light";
+  return currentTheme() === "light" ? "dark" : "light";
 }
 
 export function getLocationPath(): string {

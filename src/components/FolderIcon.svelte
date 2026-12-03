@@ -6,7 +6,7 @@
   export let textColor = "white";
   export let size = "64px";
   export let visible = true;
-  let borderRadius = "22%";
+  let borderRadius = "14%";
 
   let image: HTMLImageElement;
 
@@ -30,6 +30,7 @@
         const imgUrl = URL.createObjectURL(data);
         imageFail = false;
         if (image) {
+          if (image.src.startsWith("blob:")) URL.revokeObjectURL(image.src);
           image.src = imgUrl;
         }
       } else {
@@ -104,7 +105,9 @@
   img {
     height: 100%;
     width: var(--size);
-    object-fit: contain;
+    /* обложка заполняет квадрат плитки целиком, как в Apple Music */
+    object-fit: cover;
+    border-radius: inherit;
     margin-left: auto;
     margin-right: auto;
     display: block;
@@ -127,6 +130,7 @@
     width: 100%;
     height: 100%;
     border-radius: var(--borderRadius);
+    overflow: hidden;
   }
 
   .innerInitials {

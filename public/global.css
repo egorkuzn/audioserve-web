@@ -48,13 +48,13 @@
   --lg-separator-opaque: #c6c6c8;
 
   /* Стекло */
-  --lg-glass-bg: rgba(249, 249, 249, 0.78);
+  --lg-glass-bg: rgba(249, 249, 249, 0.5);
   --lg-glass-bg-solid: #f9f9f9;
   --lg-glass-hairline: rgba(255, 255, 255, 0.55);
   --lg-glass-shadow:
     0 4px 16px rgba(0, 0, 0, 0.08),
     0 12px 32px rgba(0, 0, 0, 0.1);
-  --lg-blur: blur(50px) saturate(180%);
+  --lg-blur: blur(22px) saturate(180%);
 
   /* Радиусы */
   --lg-radius-control: 10px;
@@ -120,7 +120,7 @@
   --lg-separator: rgba(84, 84, 88, 0.6);
   --lg-separator-opaque: #38383a;
 
-  --lg-glass-bg: rgba(28, 28, 30, 0.72);
+  --lg-glass-bg: rgba(28, 28, 30, 0.45);
   --lg-glass-bg-solid: #1c1c1e;
   --lg-glass-hairline: rgba(255, 255, 255, 0.16);
   --lg-glass-shadow:
@@ -169,7 +169,7 @@
     --lg-separator: rgba(84, 84, 88, 0.6);
     --lg-separator-opaque: #38383a;
 
-    --lg-glass-bg: rgba(28, 28, 30, 0.72);
+    --lg-glass-bg: rgba(28, 28, 30, 0.45);
     --lg-glass-bg-solid: #1c1c1e;
     --lg-glass-hairline: rgba(255, 255, 255, 0.16);
     --lg-glass-shadow:
