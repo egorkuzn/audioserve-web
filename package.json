@@ -12,9 +12,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5000",
-    "build": "vite build",
+    "build": "rollup -c rollup-sw.config.mjs && vite build",
     "build-sw": "rollup -c rollup-sw.config.mjs",
-    "build-all": "npm run build-sw && npm run build",
+    "build-all": "bun run build",
     "dev-sw": "rollup -c rollup-sw.config.mjs -w",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",

@@ -15,7 +15,11 @@ const COMMIT_HASH = (() => {
     return "dev";
   }
 })();
-export const COMMIT_HASH_SHORT = COMMIT_HASH.substring(0, 8);
+// Версия статического кэша SW: коммит + время сборки. Service Worker отдаёт index.html и
+// bundle.js из кэша cache-first, а браузер ставит новый SW, только если его файл изменился.
+// Одного коммита мало: сборка с незакоммиченными правками давала тот же SW, и клиенты
+// навсегда оставались на старом бандле.
+export const COMMIT_HASH_SHORT = `${COMMIT_HASH.substring(0, 8)}-${Date.now().toString(36)}`;
 export const replaceConfig =
 {
   preventAssignment: true,
