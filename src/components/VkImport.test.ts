@@ -54,7 +54,7 @@ describe("VkImport", () => {
       input.value = "https://vk.ru/audio-1_2";
       input.dispatchEvent(new Event("input", { bubbles: true }));
       await tick();
-      target.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      target.querySelector("#vk-url")!.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
       await vi.waitFor(
         () => {
@@ -64,6 +64,41 @@ describe("VkImport", () => {
       );
       expect(pollCount).toBeGreaterThanOrEqual(2);
       expect(target.querySelector("li")?.textContent).toContain("уже в библиотеке");
+    } finally {
+      component.$destroy();
+      target.remove();
+    }
+  });
+
+  it("обычный поиск отправляет запрос как поиск VK", async () => {
+    let searchBody: { url?: string } | null = null;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/v1/vk/library/export") return jsonResponse({ status: "none" });
+      if (url === "/api/v1/vk/search") {
+        searchBody = JSON.parse(String(init?.body));
+        return jsonResponse({
+          tracks: [{ source_id: "vk:-1_2", artist: "Кино", title: "Группа крови", url: "https://vk.ru/audio-1_2" }],
+        });
+      }
+      throw new Error(`неожиданный запрос ${url}`);
+    });
+
+    const target = document.createElement("div");
+    document.body.append(target);
+    const component = new VkImport({ target });
+
+    try {
+      const input = target.querySelector<HTMLInputElement>("#vk-query")!;
+      input.value = "кино группа крови";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await tick();
+      input.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+      await vi.waitFor(() => expect(target.querySelectorAll(".result")).toHaveLength(1));
+      expect(searchBody).toEqual({
+        url: "https://vk.ru/audio?q=%D0%BA%D0%B8%D0%BD%D0%BE%20%D0%B3%D1%80%D1%83%D0%BF%D0%BF%D0%B0%20%D0%BA%D1%80%D0%BE%D0%B2%D0%B8",
+      });
     } finally {
       component.$destroy();
       target.remove();
@@ -109,7 +144,7 @@ describe("VkImport", () => {
       input.value = "https://m.vk.ru/audio?section=general&q=%D0%9A%D0%B8%D0%BD%D0%BE";
       input.dispatchEvent(new Event("input", { bubbles: true }));
       await tick();
-      target.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      target.querySelector("#vk-url")!.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
       await vi.waitFor(() => expect(target.querySelectorAll(".result")).toHaveLength(2));
       expect(target.querySelectorAll(".track-cover")).toHaveLength(2);

@@ -28,7 +28,6 @@
   import { PlayItem } from "../types/play-item";
   import { formatTime, formatTimeAgo } from "../util/date";
   import { splitExtInName, splitPath, splitRootPath, splitUrl } from "../util";
-  import CacheIndicator from "./CacheIndicator.svelte";
   import { Throttler } from "../util/events";
   import { getLocationPath } from "../util/browser";
   import { calculateAutorewind } from "../util/play";
@@ -112,7 +111,6 @@
   let wantPlay = false;
 
   let player: HTMLAudioElement;
-  let buffered = [];
   let playbackRate: number = Number(
     localStorage.getItem(StorageKeys.PLAYBACK_SPEED) || 1.0,
   );
@@ -229,7 +227,6 @@
 
     player.addEventListener("play", onPlayStarted);
     player.addEventListener("pause", onPlayPaused);
-    player.addEventListener("progress", updateBuffered);
   }
 
   let volume: number = Number(
@@ -309,7 +306,6 @@
   const lastPositionThrottler = new Throttler((_time: number) => {
     localStorage.setItem(StorageKeys.LAST_POSITION, currentTime.toString());
     reportPosition();
-    updateBuffered();
   }, 250);
 
   $: if (currentTime != undefined && isFinite(currentTime)) {
@@ -829,34 +825,6 @@
     playPosition($playItem.position + 1, !paused);
   }
 
-  function updateBuffered() {
-    const arr = [];
-    for (let i = 0; i < player.buffered.length; i++) {
-      arr.push({
-        start: timeOffset + player.buffered.start(i),
-        end: timeOffset + player.buffered.end(i),
-      });
-    }
-    const is_different = () => {
-      if (buffered.length != arr.length) {
-        return true;
-      } else {
-        for (let i = 0; i < arr.length; i++) {
-          if (
-            arr[i].start !== buffered[i].start ||
-            arr[i].end != buffered[i].end
-          ) {
-            return true;
-          }
-        }
-        return false;
-      }
-    };
-    if (is_different()) {
-      buffered = arr;
-    }
-  }
-
   // handle arrows and space
   // play and forward and rewind by keys
   let longerJump = false;
@@ -936,7 +904,6 @@
     window.removeEventListener("keydown", handleKeyDown);
     window.removeEventListener("keyup", handleKeyUp);
     cache?.removeListener(updateCurrentlyPlaying);
-    player?.removeEventListener("progress", updateBuffered);
     player?.removeEventListener("play", onPlayStarted);
     if (bgRafId) cancelAnimationFrame(bgRafId);
     bgRafId = 0;
@@ -960,7 +927,12 @@
   }
 </script>
 
-<div class="mini-player">
+<!-- Весь мини-плеер открывает полный плеер; кнопки управления останавливают всплытие. -->
+<!-- role="button" на контейнере не ставим: Pico красит такие элементы как кнопки,
+     а внутри есть свои кнопки. С клавиатуры плеер открывается через .mini-meta. -->
+<!-- svelte-ignore a11y-click-events-have-key-events -->
+<!-- svelte-ignore a11y-no-static-element-interactions -->
+<div class="mini-player" on:click={() => (nowPlaying = true)}>
   <div class="mini-progress" aria-hidden="true">
     <div
       class="mini-progress-fill"
@@ -977,12 +949,17 @@
       {/key}
     {/if}
   </div>
-  <!-- svelte-ignore a11y-click-events-have-key-events -->
-  <!-- svelte-ignore a11y-no-static-element-interactions -->
+  <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
   <div
     class="mini-meta"
+    tabindex="0"
     aria-label="Открыть полный плеер"
-    on:click={() => (nowPlaying = true)}
+    on:keydown={(evt) => {
+      if (evt.key === "Enter" || evt.key === " ") {
+        evt.preventDefault();
+        nowPlaying = true;
+      }
+    }}
   >
     <strong class="mini-title">{fileDisplayName}</strong>
     <small class="mini-sub">{folder}</small>
@@ -999,7 +976,9 @@
     on:error={playerError}
     on:ended={tryNextFile}
   />
-  <div class="mini-buttons">
+  <!-- svelte-ignore a11y-click-events-have-key-events -->
+  <!-- svelte-ignore a11y-no-static-element-interactions -->
+  <div class="mini-buttons" on:click|stopPropagation on:keydown|stopPropagation>
     <!-- svelte-ignore a11y-click-events-have-key-events -->
     <span
       tabindex="0"
@@ -1094,7 +1073,6 @@
             aria-valuetext={`${formattedCurrentTime} из ${formattedDuration}`}
             on:keydown={(evt) => evt.preventDefault()}
           />
-          <CacheIndicator ranges={buffered} totalTime={expectedDuration} />
         </div>
       </div>
       <button
@@ -1221,10 +1199,18 @@
   /* --- Мини-плеер (пилюля над нижним краем) --- */
   .mini-player {
     position: relative;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     display: flex;
     align-items: center;
     gap: 0.6rem;
     padding: 0.45rem 0.5rem 0.4rem;
+  }
+
+  .mini-meta:focus-visible {
+    outline: 2px solid var(--lg-accent-ring, var(--lg-accent));
+    outline-offset: 2px;
+    border-radius: inherit;
   }
 
   .mini-progress {
@@ -1268,7 +1254,6 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    cursor: pointer;
   }
 
   .mini-title,
@@ -1412,14 +1397,20 @@
     box-shadow: none;
     font-variant-numeric: tabular-nums;
     font-size: 0.85rem;
+    line-height: 1;
+    /* div и button по-разному ставят текст по вертикали — выравниваем явно. */
+    display: flex;
+    align-items: center;
   }
 
   .play-time {
-    text-align: end;
+    justify-content: flex-end;
   }
 
   .total-time {
-    text-align: start;
+    justify-content: flex-start;
+    font-family: inherit;
+    cursor: pointer;
   }
 
   .filled-range {

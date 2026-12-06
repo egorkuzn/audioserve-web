@@ -238,12 +238,23 @@
     }
   }
 
+  // Обычный поиск: тот же запрос, что делает страница «Музыка» VK (audios…?q=).
+  let query = "";
+
+  async function searchQuery() {
+    const q = query.trim();
+    if (!q || isSubmitting || isActive) return;
+    url = "";
+    await previewSearch(`https://vk.ru/audio?q=${encodeURIComponent(q)}`);
+  }
+
   function isSearchLink(raw: string) {
     try {
       const parsed = new URL(raw.trim());
       const host = parsed.hostname.toLowerCase();
       const isVkHost = ["vk.com", "vk.ru"].some((domain) => host === domain || host.endsWith(`.${domain}`));
-      return parsed.protocol === "https:" && isVkHost && parsed.pathname === "/audio" && parsed.searchParams.has("q");
+      const searchPage = parsed.pathname === "/audio" || /^\/audios-?\d+\/?$/.test(parsed.pathname);
+      return parsed.protocol === "https:" && isVkHost && searchPage && parsed.searchParams.has("q");
     } catch {
       return false;
     }
@@ -415,6 +426,26 @@
     <h2 id="vk-import-title">Импорт из VK Music</h2>
     <button class="outline secondary" on:click={() => dispatch("close")}>Закрыть</button>
   </div>
+
+  <form class="vk-search" role="search" on:submit|preventDefault={searchQuery}>
+    <label for="vk-query">Поиск музыки</label>
+    <div class="search-field">
+      <span class="search-icon"><SfIcon name="magnifyingglass" size="17px" /></span>
+      <input
+        id="vk-query"
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        placeholder="Исполнитель, трек или альбом"
+        maxlength="200"
+        disabled={isSubmitting || isActive}
+        bind:value={query}
+      />
+    </div>
+    <button type="submit" disabled={!query.trim() || isSubmitting || isActive}>
+      {isSubmitting && !url ? "Поиск треков…" : "Найти"}
+    </button>
+  </form>
 
   <form on:submit|preventDefault={startImport}>
     <label for="vk-url">Ссылка на трек, плейлист или поиск</label>
@@ -919,5 +950,28 @@
   }
   .session-ok {
     color: var(--ins-color, #2e7d32);
+  }
+
+  .search-field {
+    position: relative;
+    margin-bottom: var(--spacing, 1rem);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    color: var(--lg-label-2, #8e8e93);
+    pointer-events: none;
+  }
+
+  /* У Pico своя лупа фоном для type=search — оставляем только нашу. */
+  .search-field input {
+    padding-left: 38px;
+    background-image: none;
+    /* Отступ снизу — у обёртки, иначе лупа центрируется вместе с ним. */
+    margin-bottom: 0;
   }
 </style>
