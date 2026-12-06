@@ -39,6 +39,8 @@
   import {
     splitPath,
     splitUrl,
+    fetchFolderOrder,
+    orderFiles,
   } from "../util";
   import FileItem from "./FileItem.svelte";
   import FolderItem from "./FolderItem.svelte";
@@ -109,13 +111,17 @@
         path: folder,
         group: $group || undefined,
       });
-      const cachedPaths = await cache?.getCachedPaths(
-        $selectedCollection,
-        folder
-      );
+      const [cachedPaths, order] = await Promise.all([
+        cache?.getCachedPaths($selectedCollection, folder),
+        fetchFolderOrder(folder),
+      ]);
       console.debug("Cached files for this folder", cachedPaths);
 
-      const loadedFiles = audioFolder.files!.filter((f) => !isRecentlyDeleted(f.path));
+      // Порядок треков — по порядковому id импорта (SQLite importer), номер = позиция.
+      const loadedFiles = orderFiles(
+        audioFolder.files!.filter((f) => !isRecentlyDeleted(f.path)),
+        order,
+      );
       files =
         cachedPaths && cachedPaths.length > 0
           ? loadedFiles.map((file: AudioFileExt) => {

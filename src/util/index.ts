@@ -122,22 +122,29 @@ export function encodePathParameter(path: string): string {
 }
 
 /**
- * Номер трека в начале имени файла: «01 - Название», «7. Название», «12_Название».
- * Только с явным разделителем: «99 Problems» — это название, а не трек №99.
+ * Порядок треков папки по порядковому id импорта (`/api/v1/library/order`).
+ * Треки не из базы (добавленные вручную) — в конце, в исходном порядке.
  */
-const TRACK_PREFIX_RE = /^\s*(\d{1,3})\s*[-–—._)]\s*/;
+export function orderFiles<T extends { path: string }>(files: T[], order: string[]): T[] {
+  if (!order.length) return files;
+  const rank = new Map(order.map((path, index) => [path, index]));
+  return files
+    .map((file, index) => ({ file, index, rank: rank.get(file.path) ?? Infinity }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ file }) => file);
+}
 
-/**
- * Имя трека для показа и его номер. Номер — из тега track, иначе из префикса имени
- * файла; префикс из показываемого имени убирается («01 - Song» → «Song», 1).
- */
-export function splitTrackNumber(
-  baseName: string,
-  trackTag?: unknown,
-): { name: string; number?: number } {
-  const match = baseName.match(TRACK_PREFIX_RE);
-  const name = match && baseName.length > match[0].length ? baseName.slice(match[0].length).trim() : baseName;
-  const fromTag = typeof trackTag === "number" ? trackTag : parseInt(String(trackTag ?? ""), 10);
-  const number = Number.isFinite(fromTag) && fromTag > 0 ? fromTag : match ? parseInt(match[1], 10) : undefined;
-  return { name, number };
+/** Порядок папки с сервера; без сети или при ошибке — пустой (остаётся порядок audioserve). */
+export async function fetchFolderOrder(folder: string): Promise<string[]> {
+  if (!folder) return [];
+  try {
+    const response = await fetch(`/api/v1/library/order?folder=${encodeURIComponent(folder)}`, {
+      credentials: "include",
+    });
+    if (!response.ok) return [];
+    const body: { files?: unknown } = await response.json();
+    return Array.isArray(body.files) ? body.files.filter((f): f is string => typeof f === "string") : [];
+  } catch {
+    return [];
+  }
 }

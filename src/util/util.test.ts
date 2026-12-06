@@ -1,4 +1,4 @@
-import { splitTrackNumber, encodePathParameter } from ".";
+import { orderFiles, encodePathParameter } from ".";
 
 describe("audio path encoding", () => {
   test("encodes only parameter", () => {
@@ -7,21 +7,19 @@ describe("audio path encoding", () => {
   });
 });
 
-describe("splitTrackNumber", () => {
-  it("убирает префикс номера и отдаёт число", () => {
-    expect(splitTrackNumber("01 - Rolling in the Deep")).toEqual({ name: "Rolling in the Deep", number: 1 });
-    expect(splitTrackNumber("12. Война")).toEqual({ name: "Война", number: 12 });
-    expect(splitTrackNumber("7_Звезда")).toEqual({ name: "Звезда", number: 7 });
+describe("orderFiles", () => {
+  const f = (path: string) => ({ path });
+  it("сортирует по порядку с сервера, неизвестные — в конце", () => {
+    const files = [f("A/b.mp3"), f("A/manual.mp3"), f("A/a.mp3"), f("A/c.mp3")];
+    expect(orderFiles(files, ["A/c.mp3", "A/a.mp3", "A/b.mp3"]).map((x) => x.path)).toEqual([
+      "A/c.mp3",
+      "A/a.mp3",
+      "A/b.mp3",
+      "A/manual.mp3",
+    ]);
   });
-
-  it("тег track важнее префикса", () => {
-    expect(splitTrackNumber("01 - Song", "5")).toEqual({ name: "Song", number: 5 });
-    expect(splitTrackNumber("Song", 2)).toEqual({ name: "Song", number: 2 });
-  });
-
-  it("не трогает имена без префикса и названия из цифр", () => {
-    expect(splitTrackNumber("Группа крови")).toEqual({ name: "Группа крови", number: undefined });
-    expect(splitTrackNumber("1979")).toEqual({ name: "1979", number: undefined });
-    expect(splitTrackNumber("99 Problems")).toEqual({ name: "99 Problems", number: undefined });
+  it("без порядка оставляет как есть", () => {
+    const files = [f("x"), f("y")];
+    expect(orderFiles(files, [])).toBe(files);
   });
 });

@@ -13,7 +13,7 @@
     selectedCollection,
   } from "../state/stores";
   import { formatTime } from "../util/date";
-  import { splitExtInName, splitTrackNumber } from "../util";
+  import { splitExtInName } from "../util";
   import SfIcon from "./SfIcon.svelte";
   import SelectCheck from "./SelectCheck.svelte";
   import { longpress } from "../util/selection";
@@ -40,14 +40,12 @@
   $: scroller = container ? new Scroller(container) : null;
   let title: string;
   let baseName: string;
-  let trackNumber: number;
   let formattedDuration: string;
+  // Список уже отсортирован по порядковому id импорта: номер — это позиция.
+  $: trackNumber = position + 1;
 
   $: {
-    const split = splitTrackNumber(splitExtInName(file).baseName, (file.meta?.tags as Record<string, unknown> | undefined)?.track);
-    baseName = split.name;
-    // Нет номера ни в теге, ни в имени — показываем порядок в списке.
-    trackNumber = split.number ?? position + 1;
+    ({ baseName } = splitExtInName(file));
     title = preprocessTitle(file.meta?.tags);
     formattedDuration = formatTime(file.meta?.duration);
   }
