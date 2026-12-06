@@ -61,7 +61,7 @@
   {/if}
   {#if loginError}
     <p class="warning" role="alert">
-      Неверный логин или просроченный код. При частых ошибках подождите пять минут.
+      Неверный логин, код или пароль. При частых ошибках подождите пять минут.
     </p>
   {/if}
   <form on:submit|preventDefault={login}>
@@ -79,7 +79,7 @@
       disabled={isLoggingIn}
       bind:value={username}
     />
-    <label for="totp-code">Код Google Authenticator</label>
+    <label for="totp-code">Код Google Authenticator или пароль</label>
     <input
       type="text"
       name="totp-code"
