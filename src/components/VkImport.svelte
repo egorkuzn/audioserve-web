@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher, onDestroy } from "svelte";
   import SfIcon from "./SfIcon.svelte";
+  import { foundRequired, parseCookieText } from "../util/cookie-paste";
 
   type ImportJob = {
     job_id: string;
@@ -88,6 +89,12 @@
   let sessionBusy = false;
   let sessionMessage = "";
   let sessionError = "";
+  // Cookies из буфера обмена: фрагменты копятся, пока не найдутся и remixsid, и p.
+  let pastedExports: unknown[] = [];
+  let pasteHint = "";
+  let manualPaste = false;
+  let manualText = "";
+  $: pastedFound = foundRequired(pastedExports);
 
   // Выгрузка всей музыки VK (vk-library-export).
   let libraryUrl = "";
@@ -190,6 +197,91 @@
     }
   }
 
+  async function submitExports(exports: unknown[]) {
+    const response = await fetch("/api/v1/vk/session", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ exports }),
+    });
+    // importer отвечает JSON только на успех; ошибки приходят plain-text.
+    const text = await response.text();
+    let result: { user?: string; message?: string } = {};
+    try {
+      result = JSON.parse(text);
+    } catch {
+      // текстовый ответ — покажем как есть
+    }
+    if (!response.ok) {
+      throw new Error(result.message || text.trim() || `сервер ответил ${response.status}`);
+    }
+    sessionMessage = `VK-сессия обновлена (пользователь ${result.user}). Можно импортировать.`;
+  }
+
+  async function pasteFromClipboard() {
+    sessionMessage = "";
+    sessionError = "";
+    if (sessionBusy) return;
+    let text: string;
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("unsupported");
+      text = await navigator.clipboard.readText();
+    } catch {
+      // Firefox и некоторые WebView не дают читать буфер — вставка вручную.
+      manualPaste = true;
+      pasteHint = "Браузер не дал прочитать буфер обмена. Вставьте текст в поле ниже.";
+      return;
+    }
+    await addPasted(text);
+  }
+
+  async function addPastedManual() {
+    const text = manualText;
+    manualText = "";
+    sessionMessage = "";
+    sessionError = "";
+    await addPasted(text);
+  }
+
+  async function addPasted(text: string) {
+    try {
+      const parsed = parseCookieText(text);
+      if (pastedExports.length + parsed.length > 4) {
+        throw new Error("слишком много вставок — нажмите «Сбросить» и начните заново");
+      }
+      pastedExports = [...pastedExports, ...parsed];
+    } catch (e) {
+      sessionError = `Не удалось разобрать буфер обмена: ${e instanceof Error ? e.message : String(e)}`;
+      return;
+    }
+    const found = foundRequired(pastedExports);
+    if (!found.remixsid || !found.p) {
+      pasteHint = !found.remixsid
+        ? "Есть p, не хватает remixsid: скопируйте cookies со вкладки vk.ru и вставьте ещё раз."
+        : "Есть remixsid, не хватает p: скопируйте cookies со вкладки login.vk.ru/?act=web_token и вставьте ещё раз.";
+      return;
+    }
+    pasteHint = "";
+    sessionBusy = true;
+    try {
+      await submitExports(pastedExports);
+      manualPaste = false;
+    } catch (e) {
+      sessionError = `Не удалось загрузить cookies: ${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      sessionBusy = false;
+      // Cookies — это доступ к VK: в памяти страницы их не держим дольше необходимого.
+      pastedExports = [];
+    }
+  }
+
+  function resetPasted() {
+    pastedExports = [];
+    pasteHint = "";
+    manualText = "";
+    sessionError = "";
+  }
+
   async function uploadSession(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const files = Array.from(input.files ?? []);
@@ -212,24 +304,7 @@
           throw new Error(`файл ${file.name} не является JSON-экспортом cookies`);
         }
       }
-      const response = await fetch("/api/v1/vk/session", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ exports }),
-      });
-      // importer отвечает JSON только на успех; ошибки приходят plain-text.
-      const text = await response.text();
-      let result: { user?: string; message?: string } = {};
-      try {
-        result = JSON.parse(text);
-      } catch {
-        // текстовый ответ — покажем как есть
-      }
-      if (!response.ok) {
-        throw new Error(result.message || text.trim() || `сервер ответил ${response.status}`);
-      }
-      sessionMessage = `VK-сессия обновлена (пользователь ${result.user}). Можно импортировать.`;
+      await submitExports(exports);
     } catch (e) {
       sessionError = `Не удалось загрузить cookies: ${e instanceof Error ? e.message : String(e)}`;
     } finally {
@@ -675,8 +750,9 @@
     <p>
       Выберите JSON-файлы, выгруженные расширением J2TEAM Cookies:
       один со вкладки <code>vk.ru</code>, второй — со вкладки
-      <code>https://login.vk.ru/?act=web_token</code>. Сервер сам возьмёт из них
-      remixsid и p, проверит сессию и будет обновлять токены.
+      <code>https://login.vk.ru/?act=web_token</code>, — или вставьте cookies из буфера
+      обмена. Сервер сам возьмёт из них remixsid и p, проверит сессию и будет обновлять
+      токены.
     </p>
     <details class="session-help">
       <summary>Как получить эти файлы? Пошаговая инструкция</summary>
@@ -701,6 +777,13 @@
           Вернитесь сюда и выберите оба файла кнопкой ниже (в диалоге зажмите Ctrl / Cmd,
           чтобы отметить два файла). Сервер сам возьмёт из них remixsid и p.
         </li>
+        <li>
+          Без файлов: в расширении <strong>Cookie-Editor</strong> нажмите
+          <strong>Export → JSON</strong> (cookies копируются в буфер обмена) сначала на вкладке
+          <code>vk.ru</code>, затем на <code>login.vk.ru/?act=web_token</code> — и после
+          каждого копирования жмите «Вставить из буфера обмена». Подойдёт и строка
+          <code>p=…; remixsid=…</code>.
+        </li>
       </ol>
       <p class="session-note">
         Файлы cookies — это фактически ваш пароль от VK: не пересылайте их никому и не жмите
@@ -717,6 +800,36 @@
       />
       <span>{sessionBusy ? "Загрузка и проверка…" : "Выбрать JSON-файлы cookies"}</span>
     </label>
+    <div class="session-paste">
+      <button type="button" class="outline" disabled={sessionBusy} on:click={pasteFromClipboard}>
+        Вставить из буфера обмена
+      </button>
+      {#if pastedExports.length}
+        <button type="button" class="outline secondary" disabled={sessionBusy} on:click={resetPasted}>
+          Сбросить
+        </button>
+      {/if}
+    </div>
+    {#if pastedExports.length}
+      <p class="paste-status" role="status">
+        remixsid {pastedFound.remixsid ? "✓" : "—"} · p {pastedFound.p ? "✓" : "—"}
+      </p>
+    {/if}
+    {#if pasteHint}<p class="session-note" role="status">{pasteHint}</p>{/if}
+    {#if manualPaste}
+      <form class="manual-paste" on:submit|preventDefault={addPastedManual}>
+        <label for="cookie-text">Скопированные cookies</label>
+        <textarea
+          id="cookie-text"
+          rows="4"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="JSON из Cookie-Editor или строка p=…; remixsid=…"
+          bind:value={manualText}
+        ></textarea>
+        <button type="submit" disabled={sessionBusy || !manualText.trim()}>Добавить</button>
+      </form>
+    {/if}
     {#if sessionMessage}<p class="session-ok" role="status">{sessionMessage}</p>{/if}
     {#if sessionError}<p class="error" role="alert">{sessionError}</p>{/if}
   </details>
@@ -973,5 +1086,32 @@
     background-image: none;
     /* Отступ снизу — у обёртки, иначе лупа центрируется вместе с ним. */
     margin-bottom: 0;
+  }
+
+  .session-paste {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .session-paste button {
+    width: auto;
+    margin: 0;
+  }
+
+  .paste-status {
+    margin: 0.5rem 0 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--lg-label-2, #8e8e93);
+  }
+
+  .manual-paste {
+    margin-top: 0.75rem;
+  }
+
+  .manual-paste textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
   }
 </style>

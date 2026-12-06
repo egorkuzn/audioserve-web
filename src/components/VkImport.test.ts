@@ -70,6 +70,45 @@ describe("VkImport", () => {
     }
   });
 
+  it("собирает cookies из двух вставок буфера и отправляет их одним запросом", async () => {
+    let sessionBody: { exports?: unknown[] } | null = null;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/v1/vk/library/export") return jsonResponse({ status: "none" });
+      if (url === "/api/v1/vk/session") {
+        sessionBody = JSON.parse(String(init?.body));
+        return jsonResponse({ ok: true, user: "viola" });
+      }
+      throw new Error(`неожиданный запрос ${url}`);
+    });
+    const clips = ["remixsid=sid_abc123", "p=vk1.second-part"];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { readText: vi.fn(async () => clips.shift() ?? "") },
+    });
+
+    const target = document.createElement("div");
+    document.body.append(target);
+    const component = new VkImport({ target });
+
+    try {
+      const paste = Array.from(target.querySelectorAll<HTMLButtonElement>("button")).find(
+        (button) => button.textContent?.trim() === "Вставить из буфера обмена",
+      )!;
+      paste.click();
+      await vi.waitFor(() => expect(target.textContent).toContain("не хватает p"));
+      expect(sessionBody).toBeNull();
+
+      paste.click();
+      await vi.waitFor(() => expect(target.querySelector(".session-ok")?.textContent).toContain("viola"));
+      expect(sessionBody!.exports).toHaveLength(2);
+    } finally {
+      component.$destroy();
+      target.remove();
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("обычный поиск отправляет запрос как поиск VK", async () => {
     let searchBody: { url?: string } | null = null;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
