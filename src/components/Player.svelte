@@ -27,7 +27,7 @@
   import { FolderType, NavigateTarget, StorageKeys } from "../types/enums";
   import { PlayItem } from "../types/play-item";
   import { formatTime, formatTimeAgo } from "../util/date";
-  import { splitExtInName, splitPath, splitRootPath, splitUrl } from "../util";
+  import { splitExtInName, splitPath, splitRootPath, splitUrl, splitTrackNumber } from "../util";
   import { Throttler } from "../util/events";
   import { getLocationPath } from "../util/browser";
   import { calculateAutorewind } from "../util/play";
@@ -435,7 +435,7 @@
       }
       expectedDuration = item.duration;
       duration = 0;
-      fileDisplayName = splitExtInName(item).baseName;
+      fileDisplayName = splitTrackNumber(splitExtInName(item).baseName).name;
       filePath = item.path;
       folderPosition = item.position;
       transcoded = item.transcoded;

@@ -120,3 +120,24 @@ export function encodePathParameter(path: string): string {
     return path;
   }
 }
+
+/**
+ * Номер трека в начале имени файла: «01 - Название», «7. Название», «12_Название».
+ * Только с явным разделителем: «99 Problems» — это название, а не трек №99.
+ */
+const TRACK_PREFIX_RE = /^\s*(\d{1,3})\s*[-–—._)]\s*/;
+
+/**
+ * Имя трека для показа и его номер. Номер — из тега track, иначе из префикса имени
+ * файла; префикс из показываемого имени убирается («01 - Song» → «Song», 1).
+ */
+export function splitTrackNumber(
+  baseName: string,
+  trackTag?: unknown,
+): { name: string; number?: number } {
+  const match = baseName.match(TRACK_PREFIX_RE);
+  const name = match && baseName.length > match[0].length ? baseName.slice(match[0].length).trim() : baseName;
+  const fromTag = typeof trackTag === "number" ? trackTag : parseInt(String(trackTag ?? ""), 10);
+  const number = Number.isFinite(fromTag) && fromTag > 0 ? fromTag : match ? parseInt(match[1], 10) : undefined;
+  return { name, number };
+}

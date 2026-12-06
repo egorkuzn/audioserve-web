@@ -13,7 +13,7 @@
     selectedCollection,
   } from "../state/stores";
   import { formatTime } from "../util/date";
-  import { splitExtInName } from "../util";
+  import { splitExtInName, splitTrackNumber } from "../util";
   import SfIcon from "./SfIcon.svelte";
   import SelectCheck from "./SelectCheck.svelte";
   import { longpress } from "../util/selection";
@@ -40,11 +40,14 @@
   $: scroller = container ? new Scroller(container) : null;
   let title: string;
   let baseName: string;
-  let extension: string;
+  let trackNumber: number;
   let formattedDuration: string;
 
   $: {
-    ({ baseName, extension } = splitExtInName(file));
+    const split = splitTrackNumber(splitExtInName(file).baseName, (file.meta?.tags as Record<string, unknown> | undefined)?.track);
+    baseName = split.name;
+    // Нет номера ни в теге, ни в имени — показываем порядок в списке.
+    trackNumber = split.number ?? position + 1;
     title = preprocessTitle(file.meta?.tags);
     formattedDuration = formatTime(file.meta?.duration);
   }
@@ -141,9 +144,12 @@
     style:transform={`translateX(${1.15 * slideActionIconSize * $slidePct}rem)`}
   >
     {#if selecting}<SelectCheck checked={selected} />{/if}
-    {#if isPlaying && !selecting}<div class="now-playing-indicator" aria-label="Сейчас играет">
-        <SfIcon name="play.fill" size="1.25rem" />
-      </div>{/if}
+    <!-- Колонка номера: у играющего трека вместо номера — значок. -->
+    <div class="meta track-number">
+      {#if isPlaying && !selecting}<span class="now-playing-indicator" aria-label="Сейчас играет"
+          ><SfIcon name="play.fill" size="0.75rem" /></span
+        >{:else}<span aria-label="Номер трека">{trackNumber}</span>{/if}
+    </div>
     <div class="info">
       <h4 class="file-name">
         <div class="item-header" role="link">{baseName}</div>
@@ -151,12 +157,8 @@
       {#if title}
         <h6 class="title">{title}</h6>
       {/if}
-      <div class="meta">
-        <span class="time">{formattedDuration}</span>
-        <span class="bitrate">{file.meta?.bitrate} кбит/с</span>
-        {#if extension}<span class="extension">{extension.toUpperCase()}</span>{/if}
-      </div>
     </div>
+    <div class="meta time" aria-label="Длительность">{formattedDuration}</div>
     <div class="icons">
       {#if file.cached}
         <span aria-label="Сохранено в кэше"><SfIcon name="arrow.down.circle.fill" size="1.2em" /></span>
@@ -200,12 +202,20 @@
     background: transparent;
   }
 
-  .now-playing-indicator {
-    display: flex;
-    align-items: center;
+  .track-number {
+    flex: 0 0 2rem;
     justify-content: center;
-    flex: 0 0 28px;
+    margin-right: 0.5rem;
+  }
+
+  .now-playing-indicator {
+    display: inline-flex;
     color: var(--lg-accent, var(--primary));
+  }
+
+  .time {
+    flex: 0 0 auto;
+    margin-left: 0.75rem;
   }
 
   .icons {
@@ -225,6 +235,7 @@
 
   .meta {
     display: flex;
+    align-items: center;
     overflow: hidden;
     font-size: 0.8rem;
     white-space: nowrap;
@@ -232,12 +243,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .meta span {
-    margin-right: 0.5rem;
-  }
-
   .file-name {
-    margin-bottom: 0.15rem;
+    margin-bottom: 0;
     font-size: 1.06rem;
     font-weight: 400;
     line-height: 1.3;
